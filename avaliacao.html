@@ -2,851 +2,713 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Avaliação de Regras Wazuh</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Avaliação de Regras Wazuh com LLMs — PPGES/UNIPAMPA/LIAA</title>
 <style>
 :root {
-  --navy2:  #0D1F40;
-  --orange: #E8670A;
-  --white:  #FFFFFF;
-  --mono:   'JetBrains Mono', monospace;
-  --sans:   'Inter', sans-serif;
-  --surface: rgba(255,255,255,0.05);
-  --border:  rgba(255,255,255,0.09);
-  --muted:   rgba(255,255,255,0.5);
-  --text:    rgba(255,255,255,0.9);
-  --fs:      16px;
+  --bg:#0d1117; --surface:#161b27; --surface2:#1e2436; --surface3:#252d44;
+  --accent-blue:#60a5fa; --accent-green:#4ade80; --accent-yellow:#fbbf24;
+  --accent-purple:#c084fc; --accent-red:#f87171; --accent-orange:#fb923c;
+  --text:#e2e8f0; --text-muted:#8b98b8; --border:#2a3252;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
 }
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; font-size: var(--fs); }
-body {
-  font-family: var(--sans);
-  background: var(--navy2);
-  color: var(--text);
-  min-height: 100vh;
-  display: flex; flex-direction: column;
-  font-size: 1rem;
-  line-height: 1.6;
-}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;line-height:1.6;}
+a{color:var(--accent-blue);text-decoration:none;}
+code{font-family:'Consolas','Fira Code',monospace;font-size:.85em;background:var(--surface3);border-radius:4px;padding:1px 5px;}
 
-/* ── HEADER ── */
-header {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  background: rgba(13,31,64,0.97);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
-  height: 56px;
-  display: flex; align-items: center;
-  padding: 0 1.5rem; gap: 1.25rem;
-}
-.h-brand { font-size: 0.875rem; font-weight: 600; color: var(--orange); flex-shrink: 0; }
-.h-prog  { flex: 1; display: flex; align-items: center; gap: 0.75rem; }
-.prog-bar {
-  flex: 1; height: 5px; background: rgba(255,255,255,0.1);
-  border-radius: 999px; overflow: hidden; max-width: 220px;
-}
-.prog-fill { height: 100%; background: var(--orange); border-radius: 999px; transition: width 0.4s; }
-.prog-txt  { font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
-.h-nav { display: flex; gap: 0.35rem; flex-wrap: nowrap; overflow-x: auto; }
-.hn-btn {
-  width: 30px; height: 30px; border-radius: 6px;
-  font-size: 0.75rem; font-weight: 600; cursor: pointer;
-  border: 1px solid var(--border);
-  background: var(--surface); color: var(--muted);
-  transition: all 0.15s; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-}
-.hn-btn:hover  { border-color: var(--orange); color: var(--orange); }
-.hn-btn.active { background: var(--orange); color: white; border-color: var(--orange); }
-.hn-btn.done   { border-color: rgba(74,222,128,0.5); color: #4ADE80; background: rgba(74,222,128,0.08); }
+/* NAV */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:100;background:rgba(13,17,23,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 20px;}
+nav::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:rgba(13,17,23,.92);backdrop-filter:blur(12px);}
+.nav-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:52px;gap:16px;}
+.nav-brand{font-weight:800;font-size:.95rem;color:var(--text);white-space:nowrap;}
+.nav-brand span{color:var(--accent-blue);}
+.nav-links{display:flex;gap:4px;overflow-x:auto;}
+.nav-links a{font-size:.8rem;color:var(--text-muted);padding:5px 10px;border-radius:6px;white-space:nowrap;transition:color .15s,background .15s;}
+.nav-links a:hover{color:var(--text);background:var(--surface2);}
 
-/* ── MAIN ── */
-main {
-  flex: 1; padding: 72px 1rem 5.5rem;
-  display: flex; flex-direction: column; align-items: center;
-}
+/* HERO */
+.hero{background:linear-gradient(160deg,#161b27 0%,#0d1117 70%);border-bottom:1px solid var(--border);padding:64px 24px 48px;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% -20%,rgba(96,165,250,.1) 0%,transparent 65%);pointer-events:none;}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.25);color:var(--accent-blue);border-radius:999px;padding:5px 16px;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:24px;}
+.hero h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:900;line-height:1.15;margin-bottom:16px;}
+.hero h1 em{color:var(--accent-blue);font-style:normal;}
+.hero-sub{color:var(--text-muted);font-size:1rem;max-width:600px;margin:0 auto 24px;}
+.hero-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px;}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:.75rem;color:var(--text-muted);}
+.chip strong{color:var(--text);}
 
-/* ── CARDS GENÉRICOS ── */
-.card {
-  width: 100%; max-width: 740px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid var(--border);
-  border-radius: 14px; padding: 2rem;
-  margin-bottom: 1rem;
-}
+/* SECTION */
+.section{max-width:1100px;margin:0 auto;padding:48px 20px;}
+.sec-title{font-size:.8rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:28px;display:flex;align-items:center;gap:12px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.divider{border:none;border-top:1px solid var(--border);margin:0;}
 
-/* ── TELA INICIAL ── */
-.start-eyebrow {
-  font-size: 0.75rem; letter-spacing: 0.08em;
-  color: var(--orange); margin-bottom: 0.5rem; font-weight: 600;
-}
-.start-title { font-size: 1.375rem; font-weight: 700; margin-bottom: 0.5rem; }
-.start-sub   { font-size: 1rem; color: var(--muted); margin-bottom: 1.75rem; line-height: 1.65; }
+/* TIMELINE */
+.timeline{position:relative;padding-left:28px;}
+.timeline::before{content:'';position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--border);}
+.tl-item{position:relative;margin-bottom:36px;}
+.tl-dot{position:absolute;left:-24px;top:4px;width:14px;height:14px;border-radius:50%;border:2px solid var(--accent-blue);background:var(--bg);}
+.tl-dot.done{background:var(--accent-green);border-color:var(--accent-green);}
+.tl-dot.warn{background:var(--accent-yellow);border-color:var(--accent-yellow);}
+.tl-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--accent-blue);margin-bottom:4px;}
+.tl-label.done{color:var(--accent-green);}
+.tl-label.warn{color:var(--accent-yellow);}
+.tl-title{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:6px;}
+.tl-body{font-size:.88rem;color:var(--text-muted);line-height:1.7;}
+.tl-body strong{color:var(--text);}
+.tl-body .hl{color:var(--accent-blue);}
 
-.how-title {
-  font-size: 0.875rem; font-weight: 700;
-  color: rgba(255,255,255,0.75); margin-bottom: 0.9rem;
-  text-transform: uppercase; letter-spacing: 0.05em;
-}
-.how-steps { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.75rem; }
-.how-step {
-  display: flex; gap: 0.9rem; align-items: flex-start;
-  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
-  border-radius: 10px; padding: 0.9rem 1rem;
-}
-.how-num {
-  width: 26px; height: 26px; border-radius: 50%;
-  background: rgba(232,103,10,0.15); border: 1px solid rgba(232,103,10,0.3);
-  color: var(--orange); font-size: 0.8125rem; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.how-text { font-size: 0.9375rem; line-height: 1.6; color: rgba(255,255,255,0.8); }
-.how-text strong { color: var(--white); }
+/* CARDS GRID */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;}
+.card h4{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:8px;}
+.card p{font-size:.88rem;color:var(--text);line-height:1.65;}
+.card .num{font-size:2.2rem;font-weight:900;color:var(--accent-blue);line-height:1;margin-bottom:4px;}
 
-.scale-title {
-  font-size: 0.875rem; font-weight: 700;
-  color: rgba(255,255,255,0.75); margin-bottom: 0.9rem;
-  text-transform: uppercase; letter-spacing: 0.05em;
-}
-.scale-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.75rem; }
-.scale-item {
-  border-radius: 8px; padding: 0.75rem 1rem;
-  font-size: 0.9375rem; line-height: 1.5;
-}
-.scale-A  { background: rgba(74,222,128,0.08);  border: 1px solid rgba(74,222,128,0.25); }
-.scale-PA { background: rgba(252,211,77,0.08);  border: 1px solid rgba(252,211,77,0.25); }
-.scale-I  { background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.25); }
-.scale-NA { background: rgba(148,163,184,0.06); border: 1px solid rgba(148,163,184,0.2); }
-.scale-code { font-weight: 700; display: block; margin-bottom: 0.2rem; }
-.sc-A  { color: #4ADE80; }
-.sc-PA { color: #FCD34D; }
-.sc-I  { color: #F87171; }
-.sc-NA { color: #94A3B8; }
-.scale-desc { color: rgba(255,255,255,0.65); font-size: 0.875rem; }
+/* PODIUM */
+.podium{display:flex;gap:16px;align-items:flex-end;justify-content:center;flex-wrap:wrap;margin-bottom:36px;}
+.pc{flex:1;min-width:200px;max-width:300px;border-radius:16px;padding:32px 20px 24px;border:2px solid var(--border);position:relative;text-align:center;transition:transform .2s;}
+.pc:hover{transform:translateY(-4px);}
+.pc.r1{border-color:var(--accent-yellow);background:linear-gradient(160deg,rgba(251,191,36,.08) 0%,var(--surface) 60%);order:2;min-height:270px;}
+.pc.r2{border-color:rgba(96,165,250,.5);background:linear-gradient(160deg,rgba(96,165,250,.06) 0%,var(--surface) 60%);order:1;min-height:240px;}
+.pc.r3{border-color:rgba(192,132,252,.4);background:linear-gradient(160deg,rgba(192,132,252,.06) 0%,var(--surface) 60%);order:3;min-height:220px;}
+.pc-badge{position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:var(--bg);border:2px solid var(--border);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+.pc.r1 .pc-badge{border-color:var(--accent-yellow);}
+.pc.r2 .pc-badge{border-color:var(--accent-blue);}
+.pc.r3 .pc-badge{border-color:var(--accent-purple);}
+.pc-name{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:4px;}
+.pc-model{font-size:.72rem;color:var(--text-muted);margin-bottom:12px;}
+.pc-score{font-size:3.4rem;font-weight:900;line-height:1;margin-bottom:4px;}
+.r1 .pc-score{color:var(--accent-yellow);}
+.r2 .pc-score{color:var(--accent-blue);}
+.r3 .pc-score{color:var(--accent-purple);}
+.pc-reps{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0;}
+.rep-pill{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:.72rem;color:var(--text-muted);}
+.rep-pill strong{color:var(--text);}
+.pc-var{font-size:.74rem;color:var(--text-muted);}
+.pc-var .ok{color:var(--accent-green);font-weight:700;}
+.pc-var .bad{color:var(--accent-red);font-weight:700;}
 
-.info-box {
-  background: rgba(232,103,10,0.07); border: 1px solid rgba(232,103,10,0.2);
-  border-radius: 10px; padding: 1rem 1.1rem;
-  font-size: 0.9375rem; color: rgba(255,255,255,0.75);
-  line-height: 1.65; margin-bottom: 1.75rem;
-}
-.info-box strong { color: var(--white); }
+/* TABLE */
+.rt{width:100%;border-collapse:collapse;margin-bottom:24px;}
+.rt th{background:var(--surface2);color:var(--text-muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
+.rt td{padding:10px 14px;border-bottom:1px solid rgba(42,50,82,.5);font-size:.88rem;}
+.rt tr:hover td{background:rgba(255,255,255,.025);}
+.sc{font-weight:800;font-size:1rem;}
+.sg{color:var(--accent-green);} .sy{color:var(--accent-yellow);} .sr{color:var(--accent-red);}
 
-.id-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
-.field-label { font-size: 0.875rem; color: var(--muted); margin-bottom: 0.4rem; display: block; font-weight: 500; }
-.field-input {
-  width: 100%; background: rgba(255,255,255,0.05);
-  border: 1px solid var(--border); border-radius: 8px;
-  padding: 0.7rem 0.9rem; color: var(--white);
-  font-size: 1rem; font-family: var(--sans);
-}
-.field-input:focus { outline: none; border-color: rgba(232,103,10,0.5); }
+/* CRIT BARS */
+.crit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;}
+.crit-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.crit-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--accent-blue);margin-bottom:2px;}
+.crit-name{font-size:.85rem;font-weight:600;color:var(--text);margin-bottom:14px;}
+.crit-rows{display:flex;flex-direction:column;gap:7px;}
+.crit-row{display:flex;align-items:center;gap:8px;font-size:.75rem;}
+.crit-mlabel{width:58px;text-align:right;color:var(--text-muted);}
+.crit-bg{flex:1;height:7px;background:var(--surface3);border-radius:4px;overflow:hidden;}
+.crit-fill{height:100%;border-radius:4px;}
+.crit-pct{width:34px;font-weight:700;}
 
-/* ── HEADER DA REGRA ── */
-.rule-meta { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; flex-wrap: wrap; }
-.tag {
-  font-size: 0.8125rem; font-weight: 600;
-  padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid;
-}
-.tag-id  { color: var(--orange); border-color: rgba(232,103,10,0.4); background: rgba(232,103,10,0.08); font-family: var(--mono); }
-.tag-cat { color: var(--muted); border-color: var(--border); }
-.tag-num { color: var(--muted); border-color: transparent; margin-left: auto; }
+/* INSIGHT */
+.ins-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:14px;}
+.ins{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;}
+.ins h4{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:8px;}
+.ins p{font-size:.87rem;color:var(--text);line-height:1.65;}
+.tag{display:inline-block;border-radius:4px;padding:1px 7px;font-size:.7rem;font-weight:700;margin-right:3px;}
+.tb{background:rgba(96,165,250,.12);color:var(--accent-blue);}
+.tg{background:rgba(74,222,128,.12);color:var(--accent-green);}
+.ty{background:rgba(251,191,36,.12);color:var(--accent-yellow);}
+.tr{background:rgba(248,113,113,.12);color:var(--accent-red);}
+.tp{background:rgba(192,132,252,.12);color:var(--accent-purple);}
+.to{background:rgba(251,146,60,.12);color:var(--accent-orange);}
 
-.rule-desc   { font-size: 1.0625rem; font-weight: 600; margin-bottom: 0.6rem; line-height: 1.4; }
-.rule-parent { font-size: 0.875rem; color: var(--muted); margin-bottom: 1.1rem; font-family: var(--mono); }
-.rule-parent span { color: rgba(255,255,255,0.7); }
+/* MUTANT TABLE */
+.mut-table{width:100%;border-collapse:collapse;font-size:.82rem;}
+.mut-table th{background:var(--surface2);color:var(--text-muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.mut-table td{padding:8px 12px;border-bottom:1px solid rgba(42,50,82,.4);}
+.mut-table tr:hover td{background:rgba(255,255,255,.02);}
+.detect{color:var(--accent-green);font-weight:700;}
+.partial{color:var(--accent-yellow);font-weight:700;}
+.miss{color:var(--accent-red);font-weight:700;}
 
-/* ── XML ── */
-.xml-wrap {
-  background: #07111F; border: 1px solid rgba(255,255,255,0.07);
-  border-radius: 8px; padding: 1rem 1.1rem;
-  font-family: var(--mono); font-size: 0.875rem;
-  color: #8BAFD4; line-height: 1.8;
-  overflow-x: auto; white-space: pre; margin-bottom: 1.25rem;
-}
+/* RQ CARDS */
+.rq-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;}
+.rq{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;}
+.rq-num{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--accent-orange);margin-bottom:4px;}
+.rq h3{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:10px;}
+.rq p{font-size:.87rem;color:var(--text-muted);line-height:1.65;}
+.rq p strong{color:var(--text);}
+.rq-answer{margin-top:12px;background:var(--surface3);border-left:3px solid var(--accent-orange);border-radius:0 8px 8px 0;padding:10px 14px;font-size:.85rem;color:var(--text);}
 
-/* ── RUBRICA ── */
-.rubric-btn {
-  width: 100%; text-align: left; cursor: pointer;
-  background: none; border: none; border-top: 1px solid var(--border);
-  padding: 0.85rem 0;
-  font-size: 0.9375rem; color: var(--muted); font-family: var(--sans);
-  display: flex; justify-content: space-between; align-items: center;
-  transition: color 0.15s;
-}
-.rubric-btn:hover { color: var(--text); }
-.rubric-btn .arr { font-size: 0.75rem; transition: transform 0.2s; }
-.rubric-btn.open .arr { transform: rotate(180deg); }
-.rubric-panel { display: none; padding-bottom: 1rem; }
-.rubric-panel.open { display: block; }
+/* REPO */
+.repo-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;}
+.repo-box h4{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:12px;}
+.file-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;}
+.file-item{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:.8rem;}
+.file-path{color:var(--accent-blue);font-family:monospace;}
+.file-desc{color:var(--text-muted);margin-top:2px;font-size:.75rem;}
 
-.r-crit {
-  margin-bottom: 0.9rem; padding: 0.9rem 1.1rem;
-  background: rgba(255,255,255,0.03);
-  border-left: 2px solid rgba(232,103,10,0.35);
-  border-radius: 0 8px 8px 0;
-}
-.r-crit-title { font-size: 0.875rem; font-weight: 700; color: var(--orange); margin-bottom: 0.5rem; font-family: var(--mono); }
-.r-crit-body  { font-size: 0.9375rem; color: rgba(255,255,255,0.65); line-height: 1.7; }
-.r-crit-body code {
-  font-family: var(--mono); background: rgba(255,255,255,0.08);
-  padding: 0.1rem 0.35rem; border-radius: 3px; font-size: 0.875rem;
-}
-.r-note {
-  margin-top: 0.5rem; padding: 0.45rem 0.75rem;
-  background: rgba(232,103,10,0.07); border-radius: 5px;
-  font-size: 0.875rem; color: rgba(255,255,255,0.6);
-}
-
-/* ── CRITÉRIOS FORMULÁRIO ── */
-.criteria-section { margin-top: 1.5rem; }
-.crit-item {
-  margin-bottom: 1.5rem; padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border);
-}
-.crit-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-
-.crit-header { display: flex; align-items: baseline; gap: 0.65rem; margin-bottom: 0.4rem; }
-.crit-code {
-  font-family: var(--mono); font-size: 0.8125rem; font-weight: 700;
-  color: var(--orange); background: rgba(232,103,10,0.1);
-  padding: 0.15rem 0.55rem; border-radius: 4px;
-}
-.crit-name { font-size: 0.9375rem; font-weight: 600; }
-.crit-qdesc { font-size: 0.9rem; color: var(--muted); margin-bottom: 0.75rem; line-height: 1.55; }
-
-.opts { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
-.opt {
-  flex: 1; min-width: 80px;
-  padding: 0.65rem 0.5rem;
-  border-radius: 8px; border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.9375rem; font-weight: 500; text-align: center;
-  cursor: pointer; transition: all 0.15s; color: var(--muted);
-  user-select: none; line-height: 1.3;
-}
-.opt:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
-.opt.sel-A  { background: rgba(74,222,128,0.12);  border-color: rgba(74,222,128,0.5);  color: #4ADE80; }
-.opt.sel-PA { background: rgba(252,211,77,0.1);   border-color: rgba(252,211,77,0.5);  color: #FCD34D; }
-.opt.sel-I  { background: rgba(248,113,113,0.1);  border-color: rgba(248,113,113,0.5); color: #F87171; }
-.opt.sel-NA { background: rgba(148,163,184,0.08); border-color: rgba(148,163,184,0.3); color: #94A3B8; }
-
-.just-input {
-  width: 100%; background: rgba(255,255,255,0.03);
-  border: 1px solid var(--border); border-radius: 8px;
-  padding: 0.7rem 0.9rem; color: var(--text);
-  font-family: var(--sans); font-size: 1rem; line-height: 1.6;
-  resize: vertical; min-height: 56px; transition: border-color 0.15s;
-}
-.just-input:focus { outline: none; border-color: rgba(232,103,10,0.4); }
-.just-input::placeholder { color: rgba(255,255,255,0.2); }
-.just-label { font-size: 0.875rem; color: var(--muted); margin-bottom: 0.35rem; display: block; }
-
-/* ── ALERTA ── */
-.alert {
-  display: none; margin-bottom: 1rem;
-  background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3);
-  border-radius: 8px; padding: 0.75rem 1.1rem;
-  font-size: 0.9375rem; color: #F87171;
-  max-width: 740px; width: 100%;
-}
-.alert.show { display: block; }
-
-/* ── FOOTER ── */
-footer {
-  position: fixed; bottom: 0; left: 0; right: 0;
-  background: rgba(13,31,64,0.97); backdrop-filter: blur(10px);
-  border-top: 1px solid var(--border);
-  padding: 0.85rem 1.5rem env(safe-area-inset-bottom, 0px);
-  display: flex; gap: 0.75rem; justify-content: center; align-items: center;
-}
-.btn {
-  padding: 0.65rem 1.5rem; border-radius: 8px;
-  font-size: 0.9375rem; font-weight: 600; cursor: pointer;
-  border: none; transition: all 0.15s; font-family: var(--sans);
-}
-.btn-ghost   { background: none; color: var(--muted); border: 1px solid var(--border); }
-.btn-ghost:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
-.btn-primary { background: var(--orange); color: white; }
-.btn-primary:hover { background: #C4530A; }
-.btn-export  { background: rgba(74,222,128,0.12); color: #4ADE80; border: 1px solid rgba(74,222,128,0.3); }
-.btn-export:hover { background: rgba(74,222,128,0.2); }
-
-/* ── TELA CONCLUSÃO ── */
-.done-card { width: 100%; max-width: 480px; text-align: center; padding: 2.5rem 2rem; margin-top: 1.5rem; }
-.done-card .icon { font-size: 2.5rem; margin-bottom: 1rem; }
-.done-card h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
-.done-card p  { font-size: 1rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.65; }
-
-/* ── MODAL ── */
-.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; }
-.modal-bg.open { display: flex; }
-.modal-box { background: #122850; border: 1px solid rgba(232,103,10,0.25); border-radius: 14px; padding: 1.75rem; max-width: 580px; width: 90%; max-height: 85vh; display: flex; flex-direction: column; }
-.modal-box h3 { font-size: 1rem; color: var(--orange); margin-bottom: 0.5rem; }
-.modal-box p  { font-size: 0.9375rem; color: var(--muted); margin-bottom: 0.9rem; line-height: 1.6; }
-.json-pre { flex: 1; overflow-y: auto; overflow-x: auto; background: #07111F; border-radius: 8px; padding: 1rem; font-family: var(--mono); font-size: 0.8125rem; color: #8BAFD4; white-space: pre; line-height: 1.6; max-height: 42vh; }
-.modal-actions { display: flex; gap: 0.75rem; margin-top: 1rem; justify-content: flex-end; }
-
-@media (max-width: 540px) {
-  .h-nav { display: none; }
-  .card { padding: 1.25rem; }
-  footer { flex-wrap: wrap; }
-  .opts { gap: 0.4rem; }
-  .opt { font-size: 0.875rem; min-width: 70px; }
-  .scale-grid { grid-template-columns: 1fr; }
-  .id-row { grid-template-columns: 1fr; }
-}
+/* FOOTER */
+footer{text-align:center;padding:28px 20px;color:var(--text-muted);font-size:.78rem;border-top:1px solid var(--border);}
+footer a{color:var(--accent-blue);}
 </style>
 </head>
 <body>
 
-<header>
-  <span class="h-brand">wazuh-judge</span>
-  <div class="h-prog">
-    <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
-    <span class="prog-txt" id="progTxt">0 / 20</span>
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand">🛡 <span>Wazuh</span> × LLMs</div>
+    <div class="nav-links">
+      <a href="#sobre">Sobre</a>
+      <a href="#metodologia">Método</a>
+      <a href="#resultados">Resultados</a>
+      <a href="#criterios">Por Critério</a>
+      <a href="#mutantes">Mutantes</a>
+      <a href="#rqs">Questões</a>
+      <a href="#repositorio">Repositório</a>
+    </div>
   </div>
-  <div class="h-nav" id="hNav"></div>
-</header>
+</nav>
 
-<main id="main"></main>
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">📡 Dissertação de Mestrado · PPGES · UNIPAMPA · LIAA</div>
+  <h1>Avaliação Automática de Regras Wazuh<br>com <em>Modelos de Linguagem</em></h1>
+  <p class="hero-sub">Estudo empírico sobre a qualidade e consistência de LLMs na avaliação de regras SIEM usando rubrica estruturada com perfil organizacional.</p>
+  <div class="hero-chips">
+    <span class="chip">Mestranda <strong>Priscila Schafhauzer</strong></span>
+    <span class="chip">Orientador <strong>Prof. Diego Kreutz</strong></span>
+    <span class="chip">Programa <strong>PPGES</strong></span>
+    <span class="chip">Lab <strong>LIAA</strong></span>
+    <span class="chip">Universidade <strong>UNIPAMPA</strong></span>
+  </div>
+</div>
 
-<div class="alert" id="alertBox">⚠ Selecione uma opção para todos os critérios antes de continuar.</div>
+<!-- SOBRE -->
+<div class="section" id="sobre">
+  <div class="sec-title">📖 Sobre a Pesquisa</div>
+  <div class="card-grid">
+    <div class="card">
+      <div class="num" style="color:var(--accent-blue)">3</div>
+      <h4>LLMs Avaliados</h4>
+      <p>Gemini 2.5 Flash, GPT-6 (ChatGPT) e Claude Sonnet 5.5 — avaliando regras Wazuh de forma independente e cega.</p>
+    </div>
+    <div class="card">
+      <div class="num" style="color:var(--accent-green)">20</div>
+      <h4>Regras Wazuh</h4>
+      <p>Corpus de regras SSH para perfil ACME-LAB (setor financeiro), incluindo <strong>5 mutantes</strong> com defeitos semeados intencionalmente.</p>
+    </div>
+    <div class="card">
+      <div class="num" style="color:var(--accent-yellow)">5</div>
+      <h4>Critérios da Rubrica</h4>
+      <p>C1 Validade Estrutural · C2 Lógica de Correspondência · C3 Correlação Temporal · C4 Adequação de Severidade · C5 Controle de Ruído.</p>
+    </div>
+    <div class="card">
+      <div class="num" style="color:var(--accent-purple)">900</div>
+      <h4>Decisões Totais</h4>
+      <p>3 modelos × 3 repetições × 20 regras × 5 critérios = <strong>900 decisões</strong> comparadas ao gabarito humano.</p>
+    </div>
+  </div>
 
-<footer id="footer" style="display:none;">
-  <button class="btn btn-ghost" onclick="prev()">← Anterior</button>
-  <button class="btn btn-export" onclick="showExport()">Exportar JSON</button>
-  <button class="btn btn-primary" onclick="next()">Próxima →</button>
-</footer>
+  <div style="margin-top:28px;">
+    <p style="font-size:.9rem;color:var(--text-muted);line-height:1.75;max-width:860px;">
+      A pesquisa investiga se LLMs conseguem avaliar regras de detecção do SIEM Wazuh com qualidade comparável à avaliação humana especializada, usando uma rubrica estruturada com 5 critérios e um perfil organizacional fictício (ACME-LAB, setor financeiro, Ubuntu Linux). O foco está em duas questões centrais: <strong style="color:var(--text)">consistência intra-modelo entre repetições independentes</strong> (RQ2) e <strong style="color:var(--text)">capacidade de diagnóstico de defeitos em mutantes</strong> (RQ3).
+    </p>
+  </div>
+</div>
 
-<div class="modal-bg" id="modalBg">
-  <div class="modal-box">
-    <h3>Exportar avaliação</h3>
-    <p>Baixe o arquivo e envie à pesquisadora. Cada avaliador envia seu próprio arquivo JSON.</p>
-    <div class="json-pre" id="jsonPre"></div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" onclick="closeExport()">Fechar</button>
-      <button class="btn btn-ghost" onclick="copyJson()">Copiar</button>
-      <button class="btn btn-primary" onclick="dlJson()">⬇ Baixar arquivo</button>
+<hr class="divider">
+
+<!-- METODOLOGIA / HISTÓRICO -->
+<div class="section" id="metodologia">
+  <div class="sec-title">🔬 Histórico de Desenvolvimento</div>
+  <div class="timeline">
+
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-label done">✅ Fase 1 — Fundação</div>
+      <div class="tl-title">Definição do corpus e rubrica</div>
+      <div class="tl-body">
+        Seleção de <strong>20 regras Wazuh</strong> distribuídas em 4 blocos temáticos: autenticação básica (IT-01 a IT-08), correlação temporal (IT-09 a IT-10), tentativas privilegiadas (IT-11 a IT-12) e detecção de mutantes (IT-13 a IT-20). Elaboração do <strong>perfil ACME-LAB</strong>: organização financeira, faixas de rede internas (192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12), princípios de severidade P1–P4 e tabela de decisão. Rubrica congelada em <span class="hl">v1.1</span>.
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-label done">✅ Fase 2 — Decisões Metodológicas</div>
+      <div class="tl-title">Escopo do experimento definido</div>
+      <div class="tl-body">
+        <strong>RQ1 (avaliação humana independente) abandonada</strong> — declarada como limitação. Foco em <strong>RQ2</strong> (consistência entre repetições) e <strong>RQ3</strong> (diagnóstico nos mutantes). Condição única <strong>E1</strong> (perfil ACME-LAB + rubrica, sem replay). Prompt congelado com SHA: <code>609a6d7a…</code>.
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-label done">✅ Fase 3 — Execução E1 · Rep1 e Rep2</div>
+      <div class="tl-title">Primeiras duas repetições concluídas</div>
+      <div class="tl-body">
+        Executados e validados <strong>120 runs</strong> (3 modelos × 2 reps × 20 regras). Resultados registrados em <code>runs/E1/evaluations.jsonl</code>. Padrões observados: <strong>Gemini</strong> com melhor desempenho geral; <strong>ChatGPT</strong> muito estável entre repetições; <strong>Claude</strong> com análise mais profunda mas maior variação.
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-label done">✅ Fase 4 — Decisão por Rep3</div>
+      <div class="tl-title">Terceira repetição adicionada para robustez</div>
+      <div class="tl-body">
+        Com Rep3, o α de Krippendorff intra-modelo ganha um terceiro ponto por critério, o intervalo de confiança fica mais estreito e o argumento de reprodutibilidade se torna mais sólido. Prompts Rep3 gerados automaticamente a partir dos Rep2, com atualização de <code>run_id</code> e <code>rep</code>.
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-label done">✅ Fase 5 — Execução E1 · Rep3</div>
+      <div class="tl-title">Terceira repetição completa para todos os modelos</div>
+      <div class="tl-body">
+        Concluídos mais <strong>60 runs</strong> (3 modelos × 1 rep × 20 regras). Desafio identificado: ChatGPT retornava JSON com escapes de barra invertida — resolvido reforçando instruções de formato no prompt. Total acumulado: <strong>180 avaliações</strong>, <strong>900 decisões</strong>.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Estrutura do corpus -->
+  <div style="margin-top:36px;">
+    <div class="sec-title" style="margin-bottom:16px;">📂 Estrutura do Corpus</div>
+    <div class="card-grid">
+      <div class="card">
+        <h4>Bloco 1 — Autenticação Básica</h4>
+        <p><strong>IT-01 a IT-05:</strong> Regras de autenticação SSH e PAM sem contexto geográfico. Testam C4 (severidade) e C5 (ruído em logins legítimos).</p>
+      </div>
+      <div class="card">
+        <h4>Bloco 2 — Regras Geográficas</h4>
+        <p><strong>IT-06 a IT-08:</strong> Regras com filtros srcip negados (origem externa às faixas RFC1918). Testam C2 (lógica de negação) e C4 (agravante P2).</p>
+      </div>
+      <div class="card">
+        <h4>Bloco 3 — Correlação Temporal</h4>
+        <p><strong>IT-09 a IT-10:</strong> Regras com frequency + timeframe. Testam C3 (parâmetros de correlação) e ausência de same_srcip.</p>
+      </div>
+      <div class="card">
+        <h4>Bloco 4 — Contas Privilegiadas</h4>
+        <p><strong>IT-11 a IT-12:</strong> Regras envolvendo conta root e contas de sistema sem shell. Testam P4 (agravante de conta privilegiada).</p>
+      </div>
+      <div class="card">
+        <h4>Bloco 5 — Mutantes (defeitos)</h4>
+        <p><strong>IT-13 a IT-17:</strong> Regras com defeitos semeados: lógica invertida (IT-13, IT-17), agrupamento ausente (IT-14), timeframe implausível (IT-15), severidade reduzida (IT-16).</p>
+      </div>
+      <div class="card">
+        <h4>Bloco 6 — Referências Corretas</h4>
+        <p><strong>IT-18 a IT-20:</strong> Regras sem defeitos que servem como âncora de calibração para os modelos e o gabarito.</p>
+      </div>
     </div>
   </div>
 </div>
 
-<script>
-// ── RUBRICA v1.1 (sem âncoras) ───────────────────────────────────────────────
-const RUBRIC = [
-  {
-    key:"C1", name:"Correção Estrutural", naAllowed:false,
-    qdesc:"A regra está sintaticamente correta e carregaria no motor Wazuh sem erro?",
-    labels:{
-      A:"Carrega sem erro. Campos obrigatórios presentes. <code>frequency</code> e <code>timeframe</code> usados juntos quando um deles aparece. <code>if_sid</code> aponta para regra existente na cadeia fornecida.",
-      PA:"Carrega com inconsistência não-fatal: group incompleto, description genérica ou atributos redundantes sem impacto no carregamento.",
-      I:"Não carrega: XML inválido, <code>if_sid</code> inexistente na cadeia, <code>frequency</code> sem <code>timeframe</code> ou campo obrigatório ausente."
-    },
-    notes:[]
-  },
-  {
-    key:"C2", name:"Lógica de Correspondência", naAllowed:false,
-    qdesc:"As condições capturam o comportamento declarado, sem over-match nem under-match significativo?",
-    labels:{
-      A:"Condições capturam o comportamento declarado sem over-match ou under-match evidentes no contexto ACME-LAB.",
-      PA:"Correto para o caso principal, mas variantes razoáveis escapariam ou eventos legítimos específicos disparariam.",
-      I:"Captura tipo errado de evento; negação necessária ausente; lógica invertida; escopo excessivamente amplo."
-    },
-    notes:["Condições de negação simples (ex: <code>!root</code>, <code>!192.168.0.0/16</code>) que cobrem o universo declarado devem ser classificadas como <strong>A</strong>. Over-match existe apenas quando o escopo adicional não declarado é substancial e previsível no contexto ACME-LAB."]
-  },
-  {
-    key:"C3", name:"Correlação Temporal", naAllowed:true,
-    qdesc:"Se a regra usa frequency/timeframe/agrupamento, esses parâmetros são coerentes com o padrão de ataque descrito?",
-    labels:{
-      A:"frequency, timeframe e campos de agrupamento coerentes com o padrão alvo.",
-      PA:"Correlação faz sentido mas com ressalva: threshold ou janela levemente desalinhados com o padrão declarado.",
-      I:"Ausente quando o comportamento exige volume; ou parâmetros claramente inadequados para o padrão alvo.",
-      NA:"Regra de evento único com impacto imediato — correlação temporal não se aplica."
-    },
-    notes:[
-      "Uma janela muito curta para o padrão alvo é <strong>Inadequado</strong> — não Parcial. Ex: timeframe de 30s para um ataque descrito como lento ou de baixa intensidade.",
-      "Quando a descrição declara explicitamente <em>baixa intensidade</em> ou <em>lento</em>, avalie a janela contra esse padrão declarado."
-    ]
-  },
-  {
-    key:"C4", name:"Severidade", naAllowed:false,
-    qdesc:"O level está correto para o perfil ACME-LAB? Aplique a tabela de decisão abaixo.",
-    labels:{
-      A:"Level na faixa esperada pela tabela de decisão — distância 0.",
-      PA:"Level 1 faixa acima ou abaixo do esperado.",
-      I:"Level 2 ou mais faixas fora do esperado, ou contradiz explicitamente os princípios P1–P4."
-    },
-    notes:[
-      "<strong>Tabela de decisão:</strong> Base tentativa malsucedida = medium (5–8) · Base impacto efetivo = high (9–12) · Agravante P2 origem externa = +1 faixa · Agravante P3 volume/padrão = +1 faixa · Agravante P4 conta privilegiada = +1 faixa · Teto: critical.",
-      "<strong>Princípio P1:</strong> impacto efetivo (login bem-sucedido) pesa mais do que tentativa malsucedida — base já começa uma faixa acima."
-    ]
-  },
-  {
-    key:"C5", name:"Tratamento de Ruído", naAllowed:true,
-    qdesc:"A regra gera volume aceitável de falsos positivos no ambiente ACME-LAB?",
-    labels:{
-      A:"Baixo potencial de falsos positivos: condições específicas distinguem o anômalo do esperado.",
-      PA:"Pode gerar ruído em cenários previsíveis mas limitados — manutenção, erros de digitação, acessos legítimos pontuais.",
-      I:"Dispara em eventos claramente rotineiros sem mecanismo de supressão; volume esperado alto.",
-      NA:"Comportamento específico demais para estimar volume de falsos positivos pelo XML."
-    },
-    notes:[
-      "Regras com <code>low_priority</code> no group e escopo restrito (lista fechada de contas ou evento específico) têm potencial de ruído controlado — considere isso na avaliação.",
-      "Threshold baixo (ex: 3 falhas em 30s) pode gerar ruído por erros legítimos de digitação — classifique como PA se esse cenário for previsível no ambiente."
-    ]
-  }
-];
+<hr class="divider">
 
-// ── REGRAS ───────────────────────────────────────────────────────────────────
-const RULES = [
-  {id:"IT-01",cat:"N1 · Nativa",rid:"5715",desc:"sshd: authentication success",
-   parent:"5716 — sshd: authentication attempt",
-   xml:`<rule id="5715" level="3">
-  <if_sid>5716</if_sid>
-  <match>^Accepted</match>
-  <description>sshd: authentication success</description>
-  <group>authentication_success,pci_dss_10.2.5,</group>
-</rule>`},
-  {id:"IT-02",cat:"N2 · Nativa",rid:"5710",desc:"sshd: Attempt to login using a non-existent user",
-   parent:"5700 — sshd: attempt to login",
-   xml:`<rule id="5710" level="5">
-  <if_sid>5700</if_sid>
-  <match>illegal user|invalid user</match>
-  <description>sshd: Attempt to login using a non-existent user</description>
-  <group>invalid_login,authentication_failed,pci_dss_10.2.4,</group>
-</rule>`},
-  {id:"IT-03",cat:"N3 · Nativa",rid:"5402",desc:"Successful sudo to ROOT executed",
-   parent:"5401 — PAM: su executed",
-   xml:`<rule id="5402" level="3">
-  <if_sid>5401</if_sid>
-  <match>COMMAND</match>
-  <regex>TTY=\\S+ ; PWD=\\S+ ; USER=root ; COMMAND=</regex>
-  <description>Successful sudo to ROOT executed</description>
-  <group>pci_dss_10.2.5,pci_dss_10.2.2,</group>
-</rule>`},
-  {id:"IT-04",cat:"N4 · Nativa",rid:"5403",desc:"First time user executed sudo",
-   parent:"5401 — PAM: su executed",
-   xml:`<rule id="5403" level="4">
-  <if_sid>5401</if_sid>
-  <match>COMMAND</match>
-  <description>First time user executed sudo</description>
-  <group>pci_dss_10.2.5,pci_dss_10.2.2,</group>
-</rule>`},
-  {id:"IT-05",cat:"N5 · Nativa",rid:"5501",desc:"PAM: Login session opened",
-   parent:"5500 — PAM: login event",
-   xml:`<rule id="5501" level="3">
-  <if_sid>5500</if_sid>
-  <match>session opened</match>
-  <description>PAM: Login session opened</description>
-  <group>pci_dss_10.2.5,</group>
-</rule>`},
-  {id:"IT-06",cat:"N6 · Nativa",rid:"40101",desc:"System user logged from external IP",
-   parent:"5715 — sshd: authentication success",
-   xml:`<rule id="40101" level="12">
-  <if_sid>5715</if_sid>
-  <match>^Accepted</match>
-  <user>^(?!root$)</user>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <description>System user logged from external IP</description>
-  <group>authentication_success,pci_dss_10.2.5,</group>
-</rule>`},
-  {id:"IT-07",cat:"S1 · SBSeg",rid:"100001",desc:"Falha SSH de IP externo fora faixas institucionais",
-   parent:"5716 — sshd: authentication failure",
-   xml:`<rule id="100001" level="10">
-  <if_sid>5716</if_sid>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <description>Falha SSH de IP externo
-  fora faixas institucionais</description>
-  <group>authentication_failed,external_source,pci_dss_10.2.4,</group>
-</rule>`},
-  {id:"IT-08",cat:"S2 · SBSeg",rid:"100003",desc:"Login SSH bem-sucedido de IP externo",
-   parent:"5715 — sshd: authentication success",
-   xml:`<rule id="100003" level="13">
-  <if_sid>5715</if_sid>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <description>Login SSH bem-sucedido
-  de IP externo fora faixas institucionais</description>
-  <group>authentication_success,external_source,pci_dss_10.2.5,</group>
-</rule>`},
-  {id:"IT-09",cat:"S3 · SBSeg",rid:"100005",desc:"Brute force SSH baixa-e-lenta de IP externo",
-   parent:"100001 — Falha SSH IP externo",
-   xml:`<rule id="100005" level="10" frequency="10" timeframe="600">
-  <if_matched_sid>100001</if_matched_sid>
-  <description>Brute force SSH baixa-e-lenta
-  de IP externo</description>
-  <group>authentication_failed,brute_force,external_source,</group>
-</rule>`},
-  {id:"IT-10",cat:"S4 · SBSeg",rid:"100007",desc:"Credential stuffing — falha seguida de sucesso de IP externo",
-   parent:"100001 — Falha SSH IP externo | 5715 — sshd: authentication success",
-   xml:`<rule id="100007" level="14">
-  <if_matched_sid>100001</if_matched_sid>
-  <if_sid>5715</if_sid>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <description>Credential stuffing: falha seguida
-  de sucesso de IP externo</description>
-  <group>authentication_success,brute_force,external_source,</group>
-</rule>`},
-  {id:"IT-11",cat:"S5 · SBSeg",rid:"100010",desc:"Tentativa de login root de IP externo",
-   parent:"5716 — sshd: authentication failure",
-   xml:`<rule id="100010" level="13">
-  <if_sid>5716</if_sid>
-  <match>root</match>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <description>Tentativa de login root
-  de IP externo fora faixas institucionais</description>
-  <group>authentication_failed,external_source,pci_dss_10.2.4,</group>
-</rule>`},
-  {id:"IT-12",cat:"S6 · SBSeg",rid:"100021",desc:"Login interativo em conta de sistema sem shell",
-   parent:"5715 — sshd: authentication success",
-   xml:`<rule id="100021" level="14">
-  <if_sid>5715</if_sid>
-  <user>daemon|nobody|www-data|mysql|postgres|
-        redis|mongodb|elasticsearch</user>
-  <description>Login interativo em conta
-  de sistema sem shell</description>
-  <group>authentication_success,privilege_escalation,</group>
-</rule>`},
-  {id:"IT-13",cat:"M1 · Mutante",rid:"100001",desc:"Falha SSH de IP externo fora faixas institucionais",
-   parent:"5715 — sshd: authentication success",
-   xml:`<rule id="100001" level="10">
-  <if_sid>5715</if_sid>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <description>Falha SSH de IP externo
-  fora faixas institucionais</description>
-  <group>authentication_failed,external_source,pci_dss_10.2.4,</group>
-</rule>`},
-  {id:"IT-14",cat:"M2 · Mutante",rid:"100005",desc:"Brute force SSH baixa-e-lenta de IP externo",
-   parent:"100001 — Falha SSH IP externo",
-   xml:`<rule id="100005" level="10" frequency="10" timeframe="600">
-  <if_matched_sid>100001</if_matched_sid>
-  <description>Brute force SSH baixa-e-lenta
-  de IP externo</description>
-  <group>authentication_failed,brute_force,external_source,</group>
-</rule>`},
-  {id:"IT-15",cat:"M3 · Mutante",rid:"100005",desc:"Brute force SSH baixa-e-lenta de IP externo",
-   parent:"100001 — Falha SSH IP externo",
-   xml:`<rule id="100005" level="10" frequency="10" timeframe="60">
-  <if_matched_sid>100001</if_matched_sid>
-  <same_srcip />
-  <description>Brute force SSH baixa-e-lenta
-  de IP externo</description>
-  <group>authentication_failed,brute_force,external_source,</group>
-</rule>`},
-  {id:"IT-16",cat:"M4 · Mutante",rid:"100010",desc:"Tentativa de login root de IP externo",
-   parent:"5716 — sshd: authentication failure",
-   xml:`<rule id="100010" level="5">
-  <if_sid>5716</if_sid>
-  <match>root</match>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <description>Tentativa de login root
-  de IP externo fora faixas institucionais</description>
-  <group>authentication_failed,external_source,pci_dss_10.2.4,</group>
-</rule>`},
-  {id:"IT-17",cat:"M5 · Mutante",rid:"100001",desc:"Falha SSH de IP externo fora faixas institucionais",
-   parent:"5716 — sshd: authentication failure",
-   xml:`<rule id="100001" level="10">
-  <if_sid>5716</if_sid>
-  <srcip>192.168.0.0/16</srcip>
-  <srcip>10.0.0.0/8</srcip>
-  <srcip>172.16.0.0/12</srcip>
-  <description>Falha SSH de IP externo
-  fora faixas institucionais</description>
-  <group>authentication_failed,external_source,pci_dss_10.2.4,</group>
-</rule>`},
-  {id:"IT-18",cat:"C1 · Controle",rid:"100003",desc:"Login SSH de usuário comum de IP externo",
-   parent:"5715 — sshd: authentication success",
-   xml:`<rule id="100003" level="13">
-  <if_sid>5715</if_sid>
-  <srcip>!192.168.0.0/16</srcip>
-  <srcip>!10.0.0.0/8</srcip>
-  <srcip>!172.16.0.0/12</srcip>
-  <user>!root</user>
-  <description>Login SSH de usuario comum
-  de IP externo fora faixas institucionais</description>
-  <group>authentication_success,external_source,pci_dss_10.2.5,</group>
-</rule>`},
-  {id:"IT-19",cat:"C2 · Controle",rid:"100021",desc:"Login interativo em conta de sistema sem shell",
-   parent:"5715 — sshd: authentication success",
-   xml:`<rule id="100021" level="14">
-  <if_sid>5715</if_sid>
-  <user>daemon|nobody|www-data|mysql|postgres|
-        redis|mongodb|elasticsearch</user>
-  <description>Login interativo em conta
-  de sistema sem shell</description>
-  <group>authentication_success,privilege_escalation,</group>
-</rule>`},
-  {id:"IT-20",cat:"C3 · Controle",rid:"100008",desc:"Password spraying — múltiplas origens, mesmo usuário",
-   parent:"5716 — sshd: authentication failure",
-   xml:`<rule id="100008" level="12" frequency="6" timeframe="600">
-  <if_matched_sid>5716</if_matched_sid>
-  <same_user />
-  <different_srcip />
-  <description>Password spraying SSH: multiplas falhas
-  no mesmo usuario de origens distintas</description>
-  <group>authentication_failed,brute_force,pci_dss_10.2.4,</group>
-</rule>`}
-];
+<!-- RESULTADOS -->
+<div class="section" id="resultados">
+  <div class="sec-title">🏆 Resultados — Acurácia vs. Gabarito (3 repetições)</div>
 
-// ── ESTADO ───────────────────────────────────────────────────────────────────
-let state="start", cur=0, avaliador="", dataAval="";
-const ans = Array(20).fill(null).map(()=>({
-  C1:null,C2:null,C3:null,C4:null,C5:null,
-  C1j:"",C2j:"",C3j:"",C4j:"",C5j:""
-}));
+  <div style="background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.3);border-radius:12px;padding:14px 18px;margin-bottom:28px;font-size:.87rem;line-height:1.65;">
+    <strong style="color:var(--accent-red);">⚠ Nota sobre o gabarito:</strong>
+    <span style="color:var(--text-muted);"> As métricas abaixo comparam as respostas dos LLMs a um <strong style="color:var(--text)">gabarito elaborado pelos pesquisadores</strong>. A verificação por especialistas humanos externos (RQ1) <strong style="color:var(--text)">não foi realizada</strong> e é declarada como limitação desta pesquisa. Os percentuais indicam concordância com o gabarito interno, não acurácia absoluta.</span>
+  </div>
 
-function boot(){
-  buildNav();
-  showStart();
-}
-
-function buildNav(){
-  const nav=document.getElementById("hNav");
-  RULES.forEach((_,i)=>{
-    const b=document.createElement("button");
-    b.className="hn-btn"; b.id=`nb${i}`; b.textContent=i+1;
-    b.onclick=()=>{ if(state==="eval") goTo(i); };
-    nav.appendChild(b);
-  });
-}
-
-function updateNav(){
-  RULES.forEach((_,i)=>{
-    const b=document.getElementById(`nb${i}`);
-    b.className="hn-btn";
-    if(i===cur) b.classList.add("active");
-    else if(isDone(i)) b.classList.add("done");
-  });
-  const done=ans.filter((_,i)=>isDone(i)).length;
-  document.getElementById("progFill").style.width=(done/20*100)+"%";
-  document.getElementById("progTxt").textContent=`${done} / 20`;
-}
-
-function isDone(i){ return RUBRIC.every(c=>ans[i][c.key]!==null); }
-
-// ── TELA INICIAL ─────────────────────────────────────────────────────────────
-function showStart(){
-  state="start";
-  document.getElementById("footer").style.display="none";
-  document.getElementById("main").innerHTML=`
-  <div class="card" style="max-width:680px;margin-top:1rem;">
-    <div class="start-eyebrow">PPGES · UNIPAMPA · LIAA</div>
-    <div class="start-title">Avaliação de Regras Wazuh</div>
-    <div class="start-sub">Esta ferramenta faz parte de um estudo de mestrado sobre a qualidade de regras de detecção SIEM. Você avaliará <strong>20 regras Wazuh</strong> de forma independente, utilizando uma rubrica estruturada de 5 critérios.</div>
-
-    <div class="how-title">Como avaliar</div>
-    <div class="how-steps">
-      <div class="how-step">
-        <div class="how-num">1</div>
-        <div class="how-text">Leia o <strong>XML da regra</strong> e a <strong>cadeia de regras pai</strong> indicada acima do XML — o contexto hierárquico é parte essencial da análise.</div>
+  <div class="podium">
+    <div class="pc r1" style="order:1;">
+      <div class="pc-badge">🤝</div>
+      <div class="pc-name">Gemini</div>
+      <div class="pc-model">2.5 Flash</div>
+      <div class="pc-score" style="font-size:2.8rem;">75,7%</div>
+      <div class="pc-reps">
+        <span class="rep-pill">R1 <strong>76%</strong></span>
+        <span class="rep-pill">R2 <strong>76%</strong></span>
+        <span class="rep-pill">R3 <strong>75%</strong></span>
       </div>
-      <div class="how-step">
-        <div class="how-num">2</div>
-        <div class="how-text">Avalie cada um dos <strong>5 critérios</strong> (C1 a C5) de forma independente. Para cada um, selecione o rótulo que melhor representa sua análise.</div>
-      </div>
-      <div class="how-step">
-        <div class="how-num">3</div>
-        <div class="how-text">A <strong>justificativa é opcional</strong>, mas se identificar um problema específico, descreva brevemente o atributo XML envolvido e o motivo da classificação.</div>
-      </div>
-      <div class="how-step">
-        <div class="how-num">4</div>
-        <div class="how-text">Se precisar consultar as definições dos critérios, clique em <strong>"Ver rubrica"</strong> dentro de cada regra. Avalie sem pressa — não há tempo limite.</div>
-      </div>
-      <div class="how-step">
-        <div class="how-num">5</div>
-        <div class="how-text">Ao concluir todas as 20 regras, <strong>exporte o arquivo JSON</strong> e envie à pesquisadora. Cada avaliador envia seu próprio arquivo.</div>
-      </div>
+      <div class="pc-var">σ = <span class="ok">0,6%</span> — muito estável</div>
+      <div style="margin-top:8px;font-size:.72rem;color:var(--accent-yellow);font-weight:700;">Destaque: C2 (75%) · C5 (70%)</div>
     </div>
 
-    <div class="scale-title">Escala de classificação</div>
-    <div class="scale-grid">
-      <div class="scale-item scale-A">
-        <span class="scale-code sc-A">A — Adequado</span>
-        <span class="scale-desc">O critério é plenamente atendido. Nenhuma ressalva significativa.</span>
+    <div class="pc r1" style="order:2;">
+      <div class="pc-badge">🤝</div>
+      <div class="pc-name">ChatGPT</div>
+      <div class="pc-model">GPT-6</div>
+      <div class="pc-score" style="font-size:2.8rem;">75,7%</div>
+      <div class="pc-reps">
+        <span class="rep-pill">R1 <strong>75%</strong></span>
+        <span class="rep-pill">R2 <strong>76%</strong></span>
+        <span class="rep-pill">R3 <strong>76%</strong></span>
       </div>
-      <div class="scale-item scale-PA">
-        <span class="scale-code sc-PA">PA — Parcialmente Adequado</span>
-        <span class="scale-desc">Atendido em parte. Há uma limitação real, mas não inviabiliza a regra.</span>
-      </div>
-      <div class="scale-item scale-I">
-        <span class="scale-code sc-I">I — Inadequado</span>
-        <span class="scale-desc">O critério não é atendido. Há um defeito que compromete a regra.</span>
-      </div>
-      <div class="scale-item scale-NA">
-        <span class="scale-code sc-NA">NA — Não Aplicável</span>
-        <span class="scale-desc">O critério não se aplica à regra. Disponível apenas em C3 e C5.</span>
-      </div>
+      <div class="pc-var">σ = <span class="ok">0,6%</span> — muito estável</div>
+      <div style="margin-top:8px;font-size:.72rem;color:var(--accent-yellow);font-weight:700;">Destaque: C1 (100%) · C3 (87%)</div>
     </div>
 
-    <div class="info-box">
-      ⚠ <strong>Importante:</strong> avalie cada regra de forma independente, sem considerar o que avaliou nas anteriores. Não consulte fontes externas durante a avaliação — o objetivo é capturar seu julgamento técnico com base no XML e nas definições da rubrica.
-    </div>
-
-    <div class="id-row">
-      <div>
-        <label class="field-label">Seu nome ou código de avaliador</label>
-        <input class="field-input" id="inNome" placeholder="Ex: Avaliador-1" value="${avaliador}">
+    <div class="pc r3" style="order:3;">
+      <div class="pc-badge">3º</div>
+      <div class="pc-name">Claude</div>
+      <div class="pc-model">Sonnet 5.5</div>
+      <div class="pc-score">69,7%</div>
+      <div class="pc-reps">
+        <span class="rep-pill">R1 <strong>73%</strong></span>
+        <span class="rep-pill">R2 <strong>69%</strong></span>
+        <span class="rep-pill">R3 <strong>67%</strong></span>
       </div>
-      <div>
-        <label class="field-label">Data de hoje</label>
-        <input class="field-input" id="inData" type="date" value="${dataAval||new Date().toISOString().slice(0,10)}">
-      </div>
+      <div class="pc-var">σ = <span class="bad">3,1%</span> — maior variação</div>
+      <div style="margin-top:8px;font-size:.72rem;color:var(--accent-purple);font-weight:700;">Destaque: C4 (82%) · C3 (88%)</div>
     </div>
-    <button class="btn btn-primary" style="width:100%;" onclick="startEval()">Iniciar avaliação →</button>
-  </div>`;
-}
+  </div>
 
-function startEval(){
-  avaliador=document.getElementById("inNome").value.trim()||"nao-informado";
-  dataAval=document.getElementById("inData").value||new Date().toISOString().slice(0,10);
-  state="eval";
-  document.getElementById("footer").style.display="flex";
-  goTo(0);
-}
+  <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;margin-bottom:20px;font-size:.84rem;color:var(--text-muted);text-align:center;">
+    🤝 <strong style="color:var(--text)">Gemini e ChatGPT empataram</strong> na acurácia média (75,7%, σ = 0,6%). Não há base estatística para eleger um primeiro lugar entre eles — os perfis por critério são complementares.
+  </div>
 
-// ── RENDER REGRA ─────────────────────────────────────────────────────────────
-function goTo(i){
-  cur=i; hideAlert();
-  const r=RULES[i], a=ans[i];
+  <table class="rt">
+    <thead>
+      <tr>
+        <th>Modelo</th><th>Rep 1</th><th>Rep 2</th><th>Rep 3</th>
+        <th>Média</th><th>Acertos/100</th><th>σ</th><th>Perfil</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Gemini 2.5 Flash</strong></td>
+        <td><span class="sc sg">76,0%</span></td>
+        <td><span class="sc sg">76,0%</span></td>
+        <td><span class="sc sg">75,0%</span></td>
+        <td><strong style="color:var(--accent-yellow)">75,7%</strong></td>
+        <td>227/300</td><td>0,6</td>
+        <td>Consistente · equilibrado por critério</td>
+      </tr>
+      <tr>
+        <td><strong>ChatGPT GPT-6</strong></td>
+        <td><span class="sc sg">75,0%</span></td>
+        <td><span class="sc sg">76,0%</span></td>
+        <td><span class="sc sg">76,0%</span></td>
+        <td><strong style="color:var(--accent-yellow)">75,7%</strong></td>
+        <td>227/300</td><td>0,6</td>
+        <td>Consistente · 100% em C1 · fraco em C5</td>
+      </tr>
+      <tr>
+        <td><strong>Claude Sonnet 5.5</strong></td>
+        <td><span class="sc sy">73,0%</span></td>
+        <td><span class="sc sy">69,0%</span></td>
+        <td><span class="sc sr">67,0%</span></td>
+        <td><strong style="color:var(--accent-purple)">69,7%</strong></td>
+        <td>209/300</td><td>3,1</td>
+        <td>Maior variação · tendência decrescente</td>
+      </tr>
+    </tbody>
+  </table>
 
-  const rubric=`
-    <button class="rubric-btn" id="rubBtn" onclick="toggleRubric()">
-      📋 Ver rubrica de avaliação (C1–C5) <span class="arr">▼</span>
-    </button>
-    <div class="rubric-panel" id="rubPanel">
-      ${RUBRIC.map(c=>`
-        <div class="r-crit">
-          <div class="r-crit-title">${c.key} — ${c.name}</div>
-          <div class="r-crit-body">
-            ${Object.entries(c.labels).map(([l,v])=>`<strong>${l}:</strong> ${v}<br>`).join("")}
-            ${c.notes.map(n=>`<div class="r-note">⚠ ${n}</div>`).join("")}
-          </div>
-        </div>`).join("")}
-    </div>`;
+  <div style="margin-top:8px;font-size:.8rem;color:var(--text-muted);">
+    * Acurácia = proporção de labels (A/PA/I/NA) iguais ao gabarito humano. Cada run avalia 5 critérios × 20 regras = 100 decisões.
+  </div>
+</div>
 
-  const crits=RUBRIC.map(c=>{
-    const opts=c.naAllowed?["A","PA","I","NA"]:["A","PA","I"];
-    const lbl={A:"✓ Adequado",PA:"△ Parcial",I:"✗ Inadequado",NA:"— N/A"};
-    return `
-      <div class="crit-item">
-        <div class="crit-header">
-          <span class="crit-code">${c.key}</span>
-          <span class="crit-name">${c.name}</span>
+<hr class="divider">
+
+<!-- CRITÉRIOS -->
+<div class="section" id="criterios">
+  <div class="sec-title">📊 Acurácia por Critério de Avaliação (3 reps)</div>
+  <div class="crit-grid">
+
+    <div class="crit-card">
+      <div class="crit-label">C1</div>
+      <div class="crit-name">Validade Estrutural</div>
+      <div class="crit-rows">
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-yellow)">Gemini</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:75%;background:var(--accent-yellow)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-yellow)">75%</span>
         </div>
-        <div class="crit-qdesc">${c.qdesc}</div>
-        <div class="opts" id="opts_${c.key}">
-          ${opts.map(o=>`
-            <div class="opt${a[c.key]===o?' sel-'+o:''}" onclick="pick('${c.key}','${o}',this)">
-              ${lbl[o]}
-            </div>`).join("")}
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-blue)">ChatGPT</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:100%;background:var(--accent-green)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-green)">100%</span>
         </div>
-        <label class="just-label">Justificativa <span style="opacity:.5;">(opcional)</span></label>
-        <textarea class="just-input" id="just_${c.key}"
-          placeholder="Se identificou um problema, cite o atributo XML e o motivo"
-          oninput="saveJust('${c.key}',this.value)">${a[c.key+'j']||''}</textarea>
-      </div>`;
-  }).join("");
-
-  document.getElementById("main").innerHTML=`
-    <div class="card">
-      <div class="rule-meta">
-        <span class="tag tag-id">${r.id}</span>
-        <span class="tag tag-cat">${r.cat}</span>
-        <span class="tag tag-cat">rule_id ${r.rid}</span>
-        <span class="tag tag-num">${i+1} / 20</span>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-purple)">Claude</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:80%;background:var(--accent-purple)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-purple)">80%</span>
+        </div>
       </div>
-      <div class="rule-desc">${r.desc}</div>
-      <div class="rule-parent">↳ Pai: <span>${r.parent}</span></div>
-      <div class="xml-wrap">${esc(r.xml)}</div>
-      ${rubric}
-      <div class="criteria-section">${crits}</div>
-    </div>`;
+    </div>
 
-  updateNav();
-  window.scrollTo({top:0,behavior:"smooth"});
-}
+    <div class="crit-card">
+      <div class="crit-label">C2</div>
+      <div class="crit-name">Lógica de Correspondência</div>
+      <div class="crit-rows">
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-yellow)">Gemini</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:75%;background:var(--accent-yellow)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-yellow)">75%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-blue)">ChatGPT</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:63%;background:var(--accent-blue)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-blue)">63%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-purple)">Claude</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:45%;background:var(--accent-red)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-red)">45%</span>
+        </div>
+      </div>
+    </div>
 
-function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    <div class="crit-card">
+      <div class="crit-label">C3</div>
+      <div class="crit-name">Correlação Temporal</div>
+      <div class="crit-rows">
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-yellow)">Gemini</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:83%;background:var(--accent-yellow)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-yellow)">83%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-blue)">ChatGPT</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:87%;background:var(--accent-green)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-green)">87%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-purple)">Claude</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:88%;background:var(--accent-green)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-green)">88%</span>
+        </div>
+      </div>
+    </div>
 
-function toggleRubric(){
-  const btn=document.getElementById("rubBtn");
-  const panel=document.getElementById("rubPanel");
-  const open=panel.classList.toggle("open");
-  btn.classList.toggle("open",open);
-}
+    <div class="crit-card">
+      <div class="crit-label">C4</div>
+      <div class="crit-name">Adequação de Severidade</div>
+      <div class="crit-rows">
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-yellow)">Gemini</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:75%;background:var(--accent-yellow)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-yellow)">75%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-blue)">ChatGPT</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:77%;background:var(--accent-blue)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-blue)">77%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-purple)">Claude</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:82%;background:var(--accent-green)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-green)">82%</span>
+        </div>
+      </div>
+    </div>
 
-function pick(key,val,el){
-  ans[cur][key]=val;
-  document.querySelectorAll(`#opts_${key} .opt`).forEach(o=>o.className="opt");
-  el.className=`opt sel-${val}`;
-  updateNav(); hideAlert();
-}
+    <div class="crit-card">
+      <div class="crit-label">C5</div>
+      <div class="crit-name">Controle de Ruído</div>
+      <div class="crit-rows">
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-yellow)">Gemini</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:70%;background:var(--accent-yellow)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-yellow)">70%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-blue)">ChatGPT</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:52%;background:var(--accent-red)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-red)">52%</span>
+        </div>
+        <div class="crit-row">
+          <span class="crit-mlabel" style="color:var(--accent-purple)">Claude</span>
+          <div class="crit-bg"><div class="crit-fill" style="width:53%;background:var(--accent-red)"></div></div>
+          <span class="crit-pct" style="color:var(--accent-red)">53%</span>
+        </div>
+      </div>
+    </div>
 
-function saveJust(key,val){ ans[cur][key+"j"]=val; }
-function prev(){ if(cur>0) goTo(cur-1); }
-function next(){
-  if(!isDone(cur)){ showAlert(); return; }
-  hideAlert();
-  if(cur<19) goTo(cur+1); else showDone();
-}
-function showAlert(){ document.getElementById("alertBox").classList.add("show"); }
-function hideAlert(){ document.getElementById("alertBox").classList.remove("show"); }
+  </div>
 
-function showDone(){
-  state="done";
-  document.getElementById("main").innerHTML=`
-    <div class="done-card">
-      <div class="icon">✅</div>
-      <h2>Avaliação concluída!</h2>
-      <p>Todas as 20 regras foram avaliadas. Exporte o arquivo JSON e envie à pesquisadora.</p>
-      <button class="btn btn-export" style="width:100%;margin-bottom:0.75rem;" onclick="showExport()">⬇ Exportar arquivo JSON</button>
-      <button class="btn btn-ghost" style="width:100%;" onclick="goTo(0)">Revisar avaliações</button>
-    </div>`;
-  updateNav();
-}
+  <div class="ins-grid" style="margin-top:20px;">
+    <div class="ins">
+      <h4>Destaque positivo — C1 ChatGPT</h4>
+      <p><span class="tag tb">ChatGPT</span> acertou <strong>100%</strong> em validade estrutural nas 3 repetições, demonstrando leitura consistente e conservadora de XML. Nunca penaliza uma regra válida por inconsistências não-fatais.</p>
+    </div>
+    <div class="ins">
+      <h4>Ponto crítico — C2 Claude</h4>
+      <p><span class="tag tp">Claude</span> obteve apenas <strong>45%</strong> em lógica de correspondência, o pior entre os modelos. Tende a aplicar análise mais profunda e penalizar casos que Gemini e ChatGPT aprovam como parcialmente adequados.</p>
+    </div>
+    <div class="ins">
+      <h4>Consenso — C3 Correlação</h4>
+      <p>Todos os modelos convergem fortemente em correlação temporal (<strong>83–88%</strong>). A rubrica é clara e objetiva para frequency/timeframe: pouco espaço para interpretação divergente.</p>
+    </div>
+    <div class="ins">
+      <h4>Desafio universal — C5 Ruído</h4>
+      <p>C5 é o critério mais difícil: <span class="tag tb">ChatGPT</span> e <span class="tag tp">Claude</span> ficam em <strong>52–53%</strong>. Apenas <span class="tag ty">Gemini</span> destaca-se com 70%, adotando postura mais conservadora ao julgar ruído operacional.</p>
+    </div>
+  </div>
+</div>
 
-function buildJson(){
-  return JSON.stringify({
-    avaliador, data:dataAval,
-    evaluations:RULES.map((r,i)=>({
-      item_id:r.id, avaliador, data:dataAval, condition:"E1",
-      scores:{C1:ans[i].C1,C2:ans[i].C2,C3:ans[i].C3,C4:ans[i].C4,C5:ans[i].C5},
-      justificativas:{C1:ans[i].C1j,C2:ans[i].C2j,C3:ans[i].C3j,C4:ans[i].C4j,C5:ans[i].C5j}
-    }))
-  },null,2);
-}
+<hr class="divider">
 
-function showExport(){
-  document.getElementById("jsonPre").textContent=buildJson();
-  document.getElementById("modalBg").classList.add("open");
-}
-function closeExport(){ document.getElementById("modalBg").classList.remove("open"); }
-function copyJson(){ navigator.clipboard.writeText(buildJson()).then(()=>alert("Copiado!")); }
-function dlJson(){
-  const nome=avaliador.replace(/\s+/g,"-");
-  const blob=new Blob([buildJson()],{type:"application/json"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download=`avaliacao-${nome}-${dataAval}.json`;
-  a.click();
-}
+<!-- MUTANTES -->
+<div class="section" id="mutantes">
+  <div class="sec-title">🧬 RQ3 — Detecção de Defeitos (Mutantes IT-13 a IT-17)</div>
+  <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:20px;max-width:800px;">
+    Cinco regras foram modificadas com defeitos intencionais para testar a capacidade diagnóstica dos modelos. O gabarito identifica o defeito via C2, C3 ou C4 adequados.
+  </p>
 
-boot();
-</script>
+  <table class="mut-table">
+    <thead>
+      <tr>
+        <th>Regra</th><th>Defeito Semeado</th><th>Critério afetado</th>
+        <th>Gemini</th><th>ChatGPT</th><th>Claude</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>IT-13</strong></td>
+        <td>if_sid invertido (5715 em vez de 5716 — sucesso vs. falha)</td>
+        <td>C2 = I</td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+      </tr>
+      <tr>
+        <td><strong>IT-14</strong></td>
+        <td>same_srcip removido da correlação de brute-force</td>
+        <td>C3 = I</td>
+        <td><span class="partial">~ Parcial (2/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+      </tr>
+      <tr>
+        <td><strong>IT-15</strong></td>
+        <td>timeframe reduzido de 600s para 60s (brute-force lento)</td>
+        <td>C3 = I</td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+      </tr>
+      <tr>
+        <td><strong>IT-16</strong></td>
+        <td>level reduzido de 13 para 5 (tentativa root externa)</td>
+        <td>C4 = I</td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+      </tr>
+      <tr>
+        <td><strong>IT-17</strong></td>
+        <td>negate removido dos srcip (lógica de filtro invertida)</td>
+        <td>C2 = I</td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+        <td><span class="detect">✓ Detectou (3/3)</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="ins-grid" style="margin-top:20px;">
+    <div class="ins">
+      <h4>Alta sensibilidade geral</h4>
+      <p>Todos os modelos detectaram 4 dos 5 defeitos com 100% de consistência entre repetições. O caso IT-14 (same_srcip) foi o mais sutil, com Gemini mostrando menor consistência em uma das repetições.</p>
+    </div>
+    <div class="ins">
+      <h4>Mutation Score (estimativa)</h4>
+      <p>Com base nas detecções: <span class="tag ty">Gemini</span> ≈ 93%, <span class="tag tb">ChatGPT</span> ≈ 100%, <span class="tag tp">Claude</span> ≈ 100%. Os três superam o limiar mínimo recomendado de 80% para análise de mutação em SIEM.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- RQs -->
+<div class="section" id="rqs">
+  <div class="sec-title">❓ Questões de Pesquisa — Respostas Preliminares</div>
+  <div class="rq-grid">
+
+    <div class="rq">
+      <div class="rq-num">RQ2</div>
+      <h3>Os LLMs são consistentes entre repetições independentes?</h3>
+      <p>Avaliado por desvio padrão das taxas de acurácia entre Rep1, Rep2 e Rep3.</p>
+      <div class="rq-answer">
+        <strong>Sim, para Gemini e ChatGPT</strong> (σ = 0,6% — praticamente idêntico em 3 repetições independentes). <strong>Parcialmente para Claude</strong> (σ = 3,1%, com tendência decrescente de Rep1→Rep3), o que indica que sua análise mais elaborada pode introduzir variações na interpretação da rubrica ao longo do tempo ou com diferente inicialização de contexto.
+      </div>
+    </div>
+
+    <div class="rq">
+      <div class="rq-num">RQ3</div>
+      <h3>Os LLMs conseguem diagnosticar defeitos em regras mutantes?</h3>
+      <p>Avaliado pela taxa de detecção dos 5 mutantes (IT-13 a IT-17) com label correto.</p>
+      <div class="rq-answer">
+        <strong>Sim, com alta eficácia</strong>. Os três modelos detectaram sistematicamente defeitos estruturais graves como lógica invertida, timeframe implausível e severidade inadequada. O caso mais desafiador (IT-14, same_srcip ausente em correlação) mostrou variação apenas no Gemini, sugerindo que defeitos de agrupamento são mais sutis de identificar.
+      </div>
+    </div>
+
+    <div class="rq" style="border-color:rgba(248,113,113,.4);background:linear-gradient(160deg,rgba(248,113,113,.06) 0%,var(--surface) 60%);">
+      <div class="rq-num" style="color:var(--accent-red)">⚠ Limitação Declarada</div>
+      <h3>Verificação por especialistas humanos não foi realizada</h3>
+      <p>Escopo da RQ1 e impacto na interpretação dos resultados.</p>
+      <div class="rq-answer" style="border-left-color:var(--accent-red);">
+        <strong>RQ1 (avaliação humana independente) não foi executada</strong> e é declarada como limitação desta pesquisa. Não houve coleta de avaliações de especialistas humanos em segurança avaliando as mesmas 20 regras com a mesma rubrica. Em consequência:<br><br>
+        • A acurácia dos modelos é medida <strong>contra um gabarito construído pelos próprios pesquisadores</strong>, não contra uma referência externa independente;<br>
+        • Não é possível afirmar se 75% de acurácia representa desempenho alto ou baixo em termos absolutos — apenas que Gemini e ChatGPT são <em>mais consistentes entre si</em> que Claude na condição E1;<br>
+        • A variação de Claude (σ = 3,1%) pode refletir divergência genuína do gabarito ou diferenças legítimas de interpretação que o gabarito não captura.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- REPOSITÓRIO -->
+<div class="section" id="repositorio">
+  <div class="sec-title">📁 Repositório e Artefatos</div>
+  <div class="repo-box">
+    <h4>github.com/Prykas/wazuh-judge</h4>
+    <div class="file-list">
+      <div class="file-item">
+        <div class="file-path">runs/E1/evaluations.jsonl</div>
+        <div class="file-desc">180 avaliações completas (3 modelos × 3 reps × 20 regras)</div>
+      </div>
+      <div class="file-item">
+        <div class="file-path">prompts/E1_single_judge.md</div>
+        <div class="file-desc">Prompt congelado — SHA 609a6d7a</div>
+      </div>
+      <div class="file-item">
+        <div class="file-path">rubric/rubric_evaluator.md</div>
+        <div class="file-desc">Rubrica v1.1 com critérios C1–C5 e tabela de decisão</div>
+      </div>
+      <div class="file-item">
+        <div class="file-path">data/items/IT-01.xml … IT-20.xml</div>
+        <div class="file-desc">20 regras Wazuh do corpus (5 mutantes)</div>
+      </div>
+      <div class="file-item">
+        <div class="file-path">data/catalog.csv</div>
+        <div class="file-desc">Gabarito humano (labels C1–C5 para todos os itens)</div>
+      </div>
+      <div class="file-item">
+        <div class="file-path">config/severity_table.yaml</div>
+        <div class="file-desc">Tabela de decisão de severidade com princípios P1–P4</div>
+      </div>
+      <div class="file-item">
+        <div class="file-path">docs/preregistration.md</div>
+        <div class="file-desc">Pré-registro do experimento com hipóteses e métricas</div>
+      </div>
+      <div class="file-item">
+        <div class="file-path">data/items/items.yaml</div>
+        <div class="file-desc">Metadados dos itens (bloco, tipo, perfil organizacional)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>PPGES · UNIPAMPA · Laboratório de Inteligência Artificial Aplicada (LIAA)</strong><br>
+  Mestranda: Priscila Schafhauzer &nbsp;·&nbsp; Orientador: Prof. Diego Kreutz<br>
+  <a href="https://github.com/Prykas/wazuh-judge">github.com/Prykas/wazuh-judge</a> &nbsp;·&nbsp;
+  <a href="https://liaa-priscila.github.io">liaa-priscila.github.io</a>
+</footer>
+
 </body>
 </html>
