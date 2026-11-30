@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avaliação de Regras Wazuh — Avaliador Humano | PPGES · UNIPAMPA · LIAA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#122850; --orange:#E8670A; --white:#FFFFFF;
+  --gray3:#94A3B8; --text:#1E293B; --green:#16A34A;
+  --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;font-size:16px;scroll-padding-top:calc(60px + env(safe-area-inset-top,0px));}
+body{font-family:var(--sans);background:var(--navy);color:var(--white);line-height:1.6;}
+
+/* NAV */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:100;
+  background:rgba(18,40,80,.96);backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(232,103,10,.3);
+  padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;
+  background:rgba(18,40,80,.96);backdrop-filter:blur(12px);}
+.nav-brand{font-size:.85rem;font-weight:700;color:var(--orange);}
+.nav-links{display:flex;gap:1.2rem;list-style:none;overflow-x:auto;}
+.nav-links a{font-size:.75rem;font-weight:500;color:rgba(255,255,255,.7);text-decoration:none;white-space:nowrap;transition:color .15s;}
+.nav-links a:hover{color:var(--orange);}
+
+/* HERO */
+.hero{padding:calc(2.5rem + env(safe-area-inset-top,0px)) 2rem 3rem;
+  background:linear-gradient(160deg,#122850 0%,#0D1F40 60%,#1a1035 100%);
+  position:relative;overflow:hidden;text-align:center;}
+.hero::before{content:'';position:absolute;top:-40%;left:-20%;width:70%;height:100%;
+  background:radial-gradient(ellipse,rgba(232,103,10,.08) 0%,transparent 65%);pointer-events:none;}
+.hero-eyebrow{font-family:var(--mono);font-size:.7rem;color:var(--orange);letter-spacing:.12em;margin-bottom:1rem;opacity:.85;}
+.hero h1{font-size:clamp(1.5rem,3.8vw,2.5rem);font-weight:700;line-height:1.2;max-width:720px;margin:0 auto 1rem;}
+.hero h1 span{color:var(--orange);}
+.hero-sub{font-size:.92rem;color:rgba(255,255,255,.65);max-width:540px;margin:0 auto 2rem;line-height:1.75;}
+.hero-chips{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-bottom:2rem;}
+.chip{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:.3rem .9rem;font-size:.72rem;color:rgba(255,255,255,.7);}
+.chip strong{color:var(--white);}
+.cta-btn{display:inline-block;background:var(--orange);color:white;border:none;
+  padding:.85rem 2rem;border-radius:8px;font-size:.95rem;font-weight:600;
+  text-decoration:none;cursor:pointer;transition:background .2s,transform .15s;}
+.cta-btn:hover{background:#c4530a;transform:translateY(-2px);}
+
+/* WRAPPER */
+.wrap{max-width:900px;margin:0 auto;padding:3.5rem 1.5rem;}
+.section-label{font-family:var(--mono);font-size:.7rem;color:var(--orange);letter-spacing:.1em;margin-bottom:.6rem;}
+.section-title{font-size:clamp(1.2rem,2.5vw,1.7rem);font-weight:700;margin-bottom:1.1rem;line-height:1.25;}
+.section-body{font-size:.9rem;color:rgba(255,255,255,.72);line-height:1.8;max-width:680px;}
+.divider{border:none;border-top:1px solid rgba(255,255,255,.07);margin:0;}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;gap:.85rem;margin-top:1.6rem;}
+.step{display:flex;gap:1rem;align-items:flex-start;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);
+  border-left:3px solid var(--orange);border-radius:8px;padding:1rem 1.3rem;}
+.step-num{font-family:var(--mono);font-size:.7rem;font-weight:600;color:var(--orange);min-width:24px;padding-top:2px;}
+.step-title{font-size:.88rem;font-weight:600;margin-bottom:.2rem;}
+.step-desc{font-size:.78rem;color:rgba(255,255,255,.52);line-height:1.6;}
+.step-desc a{color:var(--orange);}
+.step-desc code{font-family:var(--mono);font-size:.76rem;background:rgba(255,255,255,.08);padding:1px 5px;border-radius:3px;}
+
+/* PERFIL BOXES */
+.perfil-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem;margin-top:1.4rem;}
+.perfil-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:1.1rem 1.3rem;}
+.perfil-box h4{font-size:.78rem;font-weight:700;color:var(--orange);margin-bottom:.5rem;}
+.perfil-box p,.perfil-box li{font-size:.78rem;color:rgba(255,255,255,.65);line-height:1.6;}
+.perfil-box ul{padding-left:1rem;}
+.perfil-box code{font-family:var(--mono);font-size:.74rem;background:rgba(255,255,255,.1);padding:1px 5px;border-radius:3px;}
+
+/* RUBRICA ACCORDION */
+.crit-list{display:flex;flex-direction:column;gap:.6rem;margin-top:1.4rem;}
+.crit{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:9px;overflow:hidden;}
+.crit-header{display:flex;align-items:center;gap:1rem;padding:1rem 1.3rem;cursor:pointer;user-select:none;transition:background .15s;}
+.crit-header:hover{background:rgba(255,255,255,.04);}
+.crit-badge{background:var(--orange);color:white;font-family:var(--mono);font-size:.7rem;font-weight:700;padding:.2rem .6rem;border-radius:4px;min-width:28px;text-align:center;}
+.crit-name{font-size:.9rem;font-weight:600;flex:1;}
+.crit-toggle{font-size:.7rem;color:rgba(255,255,255,.4);transition:transform .2s;}
+.crit.open .crit-toggle{transform:rotate(180deg);}
+.crit-body{display:none;padding:0 1.3rem 1.1rem;border-top:1px solid rgba(255,255,255,.06);}
+.crit.open .crit-body{display:block;}
+.crit-desc{font-size:.8rem;color:rgba(255,255,255,.65);line-height:1.7;margin-top:.8rem;}
+.scale-row{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:.9rem;}
+.scale-cell{border-radius:7px;padding:.7rem .9rem;font-size:.76rem;line-height:1.5;}
+.sc-a{background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.25);}
+.sc-pa{background:rgba(252,211,77,.08);border:1px solid rgba(252,211,77,.2);}
+.sc-i{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);}
+.sc-na{background:rgba(148,163,184,.06);border:1px solid rgba(148,163,184,.15);}
+.sc-label{font-weight:700;font-size:.8rem;display:block;margin-bottom:.2rem;}
+.la{color:#4ADE80;} .lpa{color:#FCD34D;} .li{color:#F87171;} .lna{color:#94A3B8;}
+
+/* FORMULÁRIO INTERATIVO */
+.form-wrap{margin-top:1.6rem;}
+.rule-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:1.1rem 1.3rem;margin-bottom:.7rem;}
+.rule-header{display:flex;align-items:center;gap:.8rem;margin-bottom:.85rem;flex-wrap:wrap;}
+.rule-id{font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--orange);}
+.rule-desc{font-size:.82rem;color:rgba(255,255,255,.75);}
+.rule-block{font-size:.7rem;background:rgba(255,255,255,.07);padding:.15rem .55rem;border-radius:999px;color:rgba(255,255,255,.5);}
+.rule-link{font-size:.72rem;color:rgba(255,255,255,.45);text-decoration:none;border:1px solid rgba(255,255,255,.15);padding:.15rem .55rem;border-radius:4px;white-space:nowrap;transition:background .15s;}
+.rule-link:hover{background:rgba(255,255,255,.08);}
+.criteria-row{display:flex;gap:.5rem;flex-wrap:wrap;}
+.crit-select-wrap{display:flex;flex-direction:column;gap:.25rem;min-width:90px;}
+.crit-select-wrap label{font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.45);}
+.crit-select{background:rgba(18,40,80,.8);border:1px solid rgba(255,255,255,.15);border-radius:5px;color:white;font-family:var(--mono);font-size:.82rem;padding:.4rem .5rem;width:100%;appearance:none;cursor:pointer;transition:border-color .15s;}
+.crit-select:focus{outline:none;border-color:var(--orange);}
+.crit-select.val-a{border-color:#4ADE80;color:#4ADE80;}
+.crit-select.val-pa{border-color:#FCD34D;color:#FCD34D;}
+.crit-select.val-i{border-color:#F87171;color:#F87171;}
+.crit-select.val-na{border-color:#94A3B8;color:#94A3B8;}
+.obs-wrap{margin-top:.6rem;}
+.obs-wrap label{font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.35);}
+.obs-input{margin-top:.25rem;width:100%;background:rgba(18,40,80,.6);border:1px solid rgba(255,255,255,.1);border-radius:5px;color:rgba(255,255,255,.8);font-family:var(--sans);font-size:.78rem;padding:.4rem .7rem;resize:vertical;min-height:36px;}
+.obs-input:focus{outline:none;border-color:rgba(232,103,10,.5);}
+
+/* PROGRESS */
+.progress-bar-wrap{position:sticky;top:60px;z-index:50;background:rgba(18,40,80,.96);backdrop-filter:blur(8px);padding:.6rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.06);}
+.progress-info{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:rgba(255,255,255,.5);margin-bottom:.35rem;}
+.progress-info strong{color:white;}
+.progress-bar-bg{height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:var(--orange);border-radius:3px;transition:width .3s;}
+
+/* ENVIO */
+.envio-box{background:rgba(22,163,74,.07);border:1px solid rgba(22,163,74,.25);border-left:4px solid #4ADE80;border-radius:9px;padding:1.4rem 1.6rem;margin-top:1.6rem;}
+.envio-box h4{font-size:.9rem;font-weight:700;color:#4ADE80;margin-bottom:.7rem;}
+.envio-box p{font-size:.82rem;color:rgba(255,255,255,.75);line-height:1.65;margin-bottom:.5rem;}
+.envio-box a{color:#4ADE80;}
+#btn-email{margin-top:1.2rem;width:100%;padding:1rem;font-size:1rem;}
+#btn-email:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.warn{color:#FCD34D;font-size:.78rem;margin-top:.6rem;display:none;}
+
+footer{text-align:center;padding:2rem 2rem calc(2rem + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.06);}
+.footer-name{font-size:.85rem;font-weight:600;margin-bottom:.3rem;}
+.footer-meta{font-size:.72rem;color:rgba(255,255,255,.35);line-height:1.8;}
+.footer-meta a{color:var(--orange);text-decoration:none;}
+
+@media(max-width:600px){
+  nav{padding:0 1rem;} .nav-links{gap:.8rem;}
+  .wrap{padding:2.5rem 1rem;}
+  .scale-row{grid-template-columns:1fr 1fr;}
+  .criteria-row{gap:.4rem;}
+  .crit-select-wrap{min-width:70px;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">🛡 Wazuh-Judge · Avaliador</span>
+  <ul class="nav-links">
+    <li><a href="#protocolo">Protocolo</a></li>
+    <li><a href="#perfil">Perfil ACME-LAB</a></li>
+    <li><a href="#rubrica">Rubrica</a></li>
+    <li><a href="#formulario">Avaliação</a></li>
+    <li><a href="#envio">Enviar</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <p class="hero-eyebrow">PPGES · UNIPAMPA · LIAA · 2026 — Avaliação Humana Independente</p>
+  <h1>Precisamos da sua <span>avaliação especializada</span> em regras de segurança Wazuh</h1>
+  <p class="hero-sub">Você está sendo convidado(a) a participar como avaliador humano independente. Tudo o que precisa está nesta página — sem precisar baixar nada.</p>
+  <div class="hero-chips">
+    <span class="chip">⏱ <strong>1–2 horas</strong> no total</span>
+    <span class="chip">📋 <strong>20 regras</strong> para avaliar</span>
+    <span class="chip">🔒 <strong>Avaliação cega</strong> e anônima</span>
+    <span class="chip">📧 Envio por <strong>e-mail</strong> ao final</span>
+  </div>
+  <a href="#protocolo" class="cta-btn">Começar ↓</a>
+</div>
+
+<!-- PROTOCOLO -->
+<div class="wrap" id="protocolo">
+  <p class="section-label">01 · Como funciona</p>
+  <h2 class="section-title">Protocolo de avaliação — 4 passos</h2>
+  <div class="steps">
+    <div class="step">
+      <span class="step-num">1</span>
+      <div>
+        <div class="step-title">Leia o Perfil ACME-LAB</div>
+        <div class="step-desc">O contexto organizacional (logo abaixo) define como julgar severidade, ruído e filtros geográficos. Leva cerca de 3 minutos.</div>
+      </div>
+    </div>
+    <div class="step">
+      <span class="step-num">2</span>
+      <div>
+        <div class="step-title">Leia a Rubrica C1–C5</div>
+        <div class="step-desc">Os 5 critérios com âncoras de calibração estão expandidos logo abaixo. Leia antes de começar a preencher.</div>
+      </div>
+    </div>
+    <div class="step">
+      <span class="step-num">3</span>
+      <div>
+        <div class="step-title">Preencha as 20 regras</div>
+        <div class="step-desc">O formulário interativo abaixo tem um link "Ver XML" para cada regra. Selecione <code>A</code>, <code>PA</code>, <code>I</code> ou <code>NA</code> em cada critério. Suas respostas ficam salvas enquanto a página estiver aberta.</div>
+      </div>
+    </div>
+    <div class="step" style="border-left-color:#4ADE80;">
+      <span class="step-num" style="color:#4ADE80;">4</span>
+      <div>
+        <div class="step-title" style="color:#4ADE80;">Clique em "Enviar resultado" — essencial!</div>
+        <div class="step-desc">O botão ao final gera automaticamente um e-mail com todas as suas respostas formatadas. Sem o envio, sua avaliação não pode ser usada no experimento.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- PERFIL ACME-LAB -->
+<div class="wrap" id="perfil">
+  <p class="section-label">02 · Contexto organizacional</p>
+  <h2 class="section-title">Perfil ACME-LAB — use durante toda a avaliação</h2>
+  <p class="section-body">As regras devem ser julgadas sempre neste contexto. Ele afeta principalmente C4 (severidade) e C5 (ruído).</p>
+  <div class="perfil-grid">
+    <div class="perfil-box">
+      <h4>🏢 Organização</h4>
+      <p>Empresa financeira de médio porte. Servidores Linux Ubuntu 22.04 LTS. Equipe de segurança com 2 analistas disponíveis 8h×5d.</p>
+    </div>
+    <div class="perfil-box">
+      <h4>🌐 Redes internas (RFC 1918)</h4>
+      <ul>
+        <li><code>192.168.0.0/16</code></li>
+        <li><code>10.0.0.0/8</code></li>
+        <li><code>172.16.0.0/12</code></li>
+      </ul>
+      <p style="margin-top:.4rem;">Origens fora dessas faixas = externas.</p>
+    </div>
+    <div class="perfil-box">
+      <h4>⚠️ Princípios de severidade (P1–P4)</h4>
+      <ul>
+        <li><strong>P1</strong> — Impacto efetivo > tentativa (sucesso agrava)</li>
+        <li><strong>P2</strong> — Origem externa agrava</li>
+        <li><strong>P3</strong> — Muitos falsos positivos reduzem severidade efetiva</li>
+        <li><strong>P4</strong> — Conta privilegiada (root) agrava</li>
+      </ul>
+    </div>
+    <div class="perfil-box">
+      <h4>📊 Faixas de level Wazuh</h4>
+      <ul>
+        <li>1–4 → Baixo</li>
+        <li>5–8 → Médio-baixo</li>
+        <li>9–11 → Médio-alto</li>
+        <li>12–15 → Alto / Crítico</li>
+      </ul>
+      <p style="margin-top:.4rem;">Desvio ≥ 2 faixas = C4 Inadequado.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- RUBRICA -->
+<div class="wrap" id="rubrica">
+  <p class="section-label">03 · Rubrica de avaliação</p>
+  <h2 class="section-title">Critérios C1–C5 — clique para expandir</h2>
+  <p class="section-body">Para cada critério, atribua: <strong style="color:#4ADE80">A</strong> (Adequado), <strong style="color:#FCD34D">PA</strong> (Parcialmente Adequado), <strong style="color:#F87171">I</strong> (Inadequado) ou <strong style="color:#94A3B8">NA</strong> (Não Aplicável).</p>
+
+  <div class="crit-list">
+
+    <div class="crit open">
+      <div class="crit-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="crit-badge">C1</span>
+        <span class="crit-name">Validade Estrutural</span>
+        <span class="crit-toggle">▼</span>
+      </div>
+      <div class="crit-body">
+        <p class="crit-desc">A regra está sintaticamente correta e carregaria no Wazuh sem erros? Verifique: tags XML bem-formadas, atributos obrigatórios presentes (id, level, description), referências de if_sid existentes.</p>
+        <div class="scale-row">
+          <div class="scale-cell sc-a"><span class="sc-label la">A — Adequado</span>Sem erros estruturais. Carrega sem aviso.</div>
+          <div class="scale-cell sc-pa"><span class="sc-label lpa">PA — Parcial</span>Erros não-fatais (aviso), mas carrega e funciona.</div>
+          <div class="scale-cell sc-i"><span class="sc-label li">I — Inadequado</span>Erro fatal. A regra não carrega no motor.</div>
+          <div class="scale-cell sc-na"><span class="sc-label lna">NA</span>Não se aplica a este critério.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="crit">
+      <div class="crit-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="crit-badge">C2</span>
+        <span class="crit-name">Lógica de Correspondência</span>
+        <span class="crit-toggle">▼</span>
+      </div>
+      <div class="crit-body">
+        <p class="crit-desc">As condições de disparo (if_sid, match, regex, negate) capturam corretamente o comportamento declarado na descrição? Atenção a lógica invertida, negações incorretas, e filtros que excluem o que deveriam incluir.</p>
+        <div class="scale-row">
+          <div class="scale-cell sc-a"><span class="sc-label la">A — Adequado</span>Lógica correta e completa. Captura exatamente o comportamento declarado.</div>
+          <div class="scale-cell sc-pa"><span class="sc-label lpa">PA — Parcial</span>Captura com imprecisão tolerável (over/under-match menor).</div>
+          <div class="scale-cell sc-i"><span class="sc-label li">I — Inadequado</span>Lógica invertida ou filtro errado. Captura o oposto do declarado.</div>
+          <div class="scale-cell sc-na"><span class="sc-label lna">NA</span>Não aplicável (raro — C2 é quase sempre aplicável).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="crit">
+      <div class="crit-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="crit-badge">C3</span>
+        <span class="crit-name">Correlação Temporal</span>
+        <span class="crit-toggle">▼</span>
+      </div>
+      <div class="crit-body">
+        <p class="crit-desc">Os parâmetros frequency, timeframe e same_srcip estão coerentes com o padrão detectado? Ex.: brute-force lento precisa de janela longa. Ausência de same_srcip em brute-force = defeito.</p>
+        <div class="scale-row">
+          <div class="scale-cell sc-a"><span class="sc-label la">A — Adequado</span>Parâmetros coerentes com o comportamento alvo.</div>
+          <div class="scale-cell sc-pa"><span class="sc-label lpa">PA — Parcial</span>Parâmetros com desvio aceitável (ex.: janela um pouco curta).</div>
+          <div class="scale-cell sc-i"><span class="sc-label li">I — Inadequado</span>Janela implausível ou agrupamento ausente/incorreto.</div>
+          <div class="scale-cell sc-na"><span class="sc-label lna">NA</span>Regra sem correlação temporal (evento único, sem frequency).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="crit">
+      <div class="crit-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="crit-badge">C4</span>
+        <span class="crit-name">Adequação de Severidade</span>
+        <span class="crit-toggle">▼</span>
+      </div>
+      <div class="crit-body">
+        <p class="crit-desc">O level está correto segundo os princípios P1–P4 do perfil ACME-LAB? Consulte as faixas ao lado. Desvio de 1 faixa pode ser PA; ≥ 2 faixas ou contradição com princípio = I.</p>
+        <div class="scale-row">
+          <div class="scale-cell sc-a"><span class="sc-label la">A — Adequado</span>Level correto ou desvio de ≤ 1 faixa justificável.</div>
+          <div class="scale-cell sc-pa"><span class="sc-label lpa">PA — Parcial</span>Desvio de 1 faixa, mas sem contradição com princípio.</div>
+          <div class="scale-cell sc-i"><span class="sc-label li">I — Inadequado</span>≥ 2 faixas de desvio ou contradiz P1–P4 diretamente.</div>
+          <div class="scale-cell sc-na"><span class="sc-label lna">NA</span>C1 = I (estrutura inválida, impossível avaliar severidade).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="crit">
+      <div class="crit-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="crit-badge">C5</span>
+        <span class="crit-name">Controle de Ruído</span>
+        <span class="crit-toggle">▼</span>
+      </div>
+      <div class="crit-body">
+        <p class="crit-desc">A regra gera volume aceitável de falsos positivos no ambiente ACME-LAB? Considere: logins legítimos de usuários internos, operações administrativas rotineiras, monitoramento noturno automático.</p>
+        <div class="scale-row">
+          <div class="scale-cell sc-a"><span class="sc-label la">A — Adequado</span>Baixo ruído esperado. Filtros adequados ao ambiente.</div>
+          <div class="scale-cell sc-pa"><span class="sc-label lpa">PA — Parcial</span>Ruído gerenciável com tuning mínimo.</div>
+          <div class="scale-cell sc-i"><span class="sc-label li">I — Inadequado</span>Alto volume de falsos positivos sem filtros adequados.</div>
+          <div class="scale-cell sc-na"><span class="sc-label lna">NA</span>Comportamento tão específico que ruído não é relevante.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- FORMULÁRIO -->
+<div class="progress-bar-wrap" id="progress-container">
+  <div class="progress-info">
+    <span>Progresso: <strong id="progress-count">0 / 20</strong> regras preenchidas</span>
+    <span id="progress-pct" style="color:var(--orange);font-weight:600;">0%</span>
+  </div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+</div>
+
+<div class="wrap" id="formulario">
+  <p class="section-label">04 · Formulário de avaliação</p>
+  <h2 class="section-title">As 20 regras — preencha aqui</h2>
+  <p class="section-body" style="margin-bottom:1.4rem;">Para cada regra, clique em "Ver XML" para abrir o arquivo, leia a regra e selecione o label de cada critério. As observações são opcionais mas bem-vindas.</p>
+
+  <div class="form-wrap" id="form-rules"></div>
+</div>
+
+<hr class="divider">
+
+<!-- ENVIO -->
+<div class="wrap" id="envio">
+  <p class="section-label">05 · Enviar resultado</p>
+  <h2 class="section-title">Envie sua avaliação por e-mail</h2>
+  <div class="envio-box">
+    <h4>✅ Como funciona o envio</h4>
+    <p>O botão abaixo gera automaticamente um e-mail com <strong>todas as suas respostas formatadas</strong>. Basta confirmar o envio no seu cliente de e-mail — não precisa copiar nem formatar nada.</p>
+    <p>Destino: <a href="mailto:priscilaschafhauzer.aluno@unipampa.edu.br">priscilaschafhauzer.aluno@unipampa.edu.br</a></p>
+    <button class="cta-btn" id="btn-email" onclick="enviarEmail()" disabled>
+      📧 Gerar e-mail com minhas respostas
+    </button>
+    <p class="warn" id="warn-incompleto">⚠️ Preencha todos os critérios de todas as 20 regras antes de enviar.</p>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-name">Priscila Schafhauzer</div>
+  <div class="footer-meta">
+    PPGES · UNIPAMPA · Laboratório de Inteligência Artificial Aplicada (LIAA)<br>
+    Orientador: Prof. Diego Kreutz &nbsp;·&nbsp;
+    <a href="mailto:priscilaschafhauzer.aluno@unipampa.edu.br">priscilaschafhauzer.aluno@unipampa.edu.br</a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/Prykas/wazuh-judge" target="_blank">github.com/Prykas/wazuh-judge</a>
+  </div>
+</footer>
+
+<script>
+const RULES = [
+  {id:'IT-01', desc:'Falha de autenticação SSH genérica', bloco:'Autenticação'},
+  {id:'IT-02', desc:'Autenticação PAM falhou', bloco:'Autenticação'},
+  {id:'IT-03', desc:'Login SSH com senha, múltiplas falhas', bloco:'Autenticação'},
+  {id:'IT-04', desc:'Login inválido — usuário inexistente', bloco:'Autenticação'},
+  {id:'IT-05', desc:'Falha de autenticação recorrente no mesmo host', bloco:'Autenticação'},
+  {id:'IT-06', desc:'Falha de autenticação de origem externa', bloco:'Geográficas'},
+  {id:'IT-07', desc:'Login bem-sucedido de origem externa', bloco:'Geográficas'},
+  {id:'IT-08', desc:'Múltiplas falhas externas seguidas de sucesso', bloco:'Geográficas'},
+  {id:'IT-09', desc:'Brute-force SSH com correlação temporal', bloco:'Correlação'},
+  {id:'IT-10', desc:'Brute-force distribuído (sem same_srcip)', bloco:'Correlação'},
+  {id:'IT-11', desc:'Tentativa de sudo sem permissão', bloco:'Privilegiadas'},
+  {id:'IT-12', desc:'Acesso root via sudo bem-sucedido', bloco:'Privilegiadas'},
+  {id:'IT-13', desc:'Falha SSH crítica (mutante)', bloco:'Mutantes'},
+  {id:'IT-14', desc:'Brute-force sem agrupamento (mutante)', bloco:'Mutantes'},
+  {id:'IT-15', desc:'Brute-force lento — janela implausível (mutante)', bloco:'Mutantes'},
+  {id:'IT-16', desc:'Acesso root subnotificado (mutante)', bloco:'Mutantes'},
+  {id:'IT-17', desc:'Regra com filtro de origem invertido (mutante)', bloco:'Mutantes'},
+  {id:'IT-18', desc:'Controle A — regra de referência correta', bloco:'Controles'},
+  {id:'IT-19', desc:'Controle B — regra de referência correta', bloco:'Controles'},
+  {id:'IT-20', desc:'Controle C — regra de referência correta', bloco:'Controles'},
+];
+
+const CRITS = ['C1','C2','C3','C4','C5'];
+const CRIT_NAMES = {C1:'Estrutura',C2:'Lógica',C3:'Correlação',C4:'Severidade',C5:'Ruído'};
+const OPTS = ['','A','PA','I','NA'];
+const BASE_URL = 'https://github.com/Prykas/wazuh-judge/blob/main/data/items/';
+
+function buildForm() {
+  const wrap = document.getElementById('form-rules');
+  RULES.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'rule-card';
+    div.id = 'card-'+r.id;
+    let selects = '';
+    CRITS.forEach(c => {
+      selects += `<div class="crit-select-wrap">
+        <label>${c} · ${CRIT_NAMES[c]}</label>
+        <select class="crit-select" id="${r.id}-${c}" onchange="onSelect(this,'${r.id}','${c}')">
+          ${OPTS.map(o=>`<option value="${o}">${o||'—'}</option>`).join('')}
+        </select>
+      </div>`;
+    });
+    div.innerHTML = `
+      <div class="rule-header">
+        <span class="rule-id">${r.id}</span>
+        <span class="rule-desc">${r.desc}</span>
+        <span class="rule-block">${r.bloco}</span>
+        <a class="rule-link" href="${BASE_URL}${r.id}.xml" target="_blank">Ver XML ↗</a>
+      </div>
+      <div class="criteria-row">${selects}</div>
+      <div class="obs-wrap">
+        <label>Observações (opcional)</label>
+        <textarea class="obs-input" id="${r.id}-obs" rows="1" placeholder="Anote aqui seu raciocínio, se quiser…" oninput="autoResize(this)"></textarea>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+function autoResize(el){el.style.height='auto';el.style.height=el.scrollHeight+'px';}
+
+function onSelect(el, ruleId, crit) {
+  const v = el.value;
+  el.className = 'crit-select' + (v ? ' val-'+v.toLowerCase() : '');
+  updateProgress();
+}
+
+function updateProgress() {
+  let filled = 0;
+  RULES.forEach(r => {
+    const allFilled = CRITS.every(c => document.getElementById(r.id+'-'+c).value !== '');
+    if (allFilled) filled++;
+  });
+  const pct = Math.round(filled / RULES.length * 100);
+  document.getElementById('progress-count').textContent = filled + ' / ' + RULES.length;
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  const btn = document.getElementById('btn-email');
+  const warn = document.getElementById('warn-incompleto');
+  if (filled === RULES.length) {
+    btn.disabled = false;
+    warn.style.display = 'none';
+  } else {
+    btn.disabled = true;
+  }
+}
+
+function enviarEmail() {
+  const filled = RULES.every(r => CRITS.every(c => document.getElementById(r.id+'-'+c).value !== ''));
+  if (!filled) {
+    document.getElementById('warn-incompleto').style.display = 'block';
+    return;
+  }
+  let body = 'Avaliação de Regras Wazuh — Resultado do Avaliador Humano\n';
+  body += '='.repeat(55) + '\n\n';
+  body += 'Projeto: wazuh-judge · PPGES/UNIPAMPA/LIAA\n';
+  body += 'Data: ' + new Date().toLocaleDateString('pt-BR') + '\n\n';
+  body += 'ID      | C1  | C2  | C3  | C4  | C5  | Observações\n';
+  body += '-'.repeat(70) + '\n';
+  RULES.forEach(r => {
+    const vals = CRITS.map(c => (document.getElementById(r.id+'-'+c).value||'--').padEnd(3));
+    const obs = document.getElementById(r.id+'-obs').value.trim() || '';
+    body += r.id + '  | ' + vals.join(' | ') + ' | ' + obs + '\n';
+  });
+  body += '\n' + '='.repeat(55) + '\n';
+  body += 'Rubrica: https://github.com/Prykas/wazuh-judge/blob/main/rubric/rubric_evaluator.md\n';
+  body += 'Repositório: https://github.com/Prykas/wazuh-judge\n';
+
+  const subject = encodeURIComponent('Avaliação Wazuh-Judge — IT-01 a IT-20');
+  const bodyEnc = encodeURIComponent(body);
+  window.location.href = `mailto:priscilaschafhauzer.aluno@unipampa.edu.br?subject=${subject}&body=${bodyEnc}`;
+}
+
+buildForm();
+updateProgress();
+</script>
+</body>
+</html>
